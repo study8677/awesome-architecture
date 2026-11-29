@@ -271,3 +271,7 @@ awesome-architecture/
 ## 🔗 友链
 
 - [LINUX DO](https://linux.do/) —— 新的理想型社区,一群热爱技术、乐于分享的开发者聚集地。
+
+## VeritasGraph
+
+- [VeritasGraph](https://github.com/bibinprathap/VeritasGraph) - Governed, on-prem GraphRAG and knowledge-graph framework for ontology-guided extraction, source attribution, citation-aware answers, abstention, answer receipts, MCP tools, and read-only structured-data access. MIT licensed; local MCP install: `uvx veritasgraph-mcp`. [Documentation](https://bibinprathap.github.io/VeritasGraph/).
