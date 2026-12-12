@@ -6,7 +6,7 @@
   "scripts": {
     "docs:dev": "vitepress dev",
     "docs:check": "node scripts/check-docs.mjs",
-    "docs:build": "vitepress build",
+    "docs:build": "vitepress build && node --experimental-strip-types .preview-v2/preview.mjs --publish",
     "docs:preview": "vitepress preview"
   },
   "devDependencies": {

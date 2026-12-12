@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { defineConfig } from 'vitepress'
+import { diagramPlugin } from './flows/plugin.mjs'
 import {
   enAgent,
   enAI,
@@ -74,6 +75,7 @@ export default defineConfig({
   lang: 'zh-Hans',
   base: process.env.GITHUB_PAGES ? '/awesome-architecture/' : '/',
   cleanUrls: true,
+  markdown: { config: diagramPlugin },
   ignoreDeadLinks: false,
   lastUpdated: true,
   // 生成 sitemap.xml,利于搜索引擎收录(公开知识库的 SEO 基础)。

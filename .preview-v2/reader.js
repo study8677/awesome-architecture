@@ -1,0 +1,199 @@
+// Reader routes are based on the existing catalog, so a URL stays readable when shared locally.
+let readingSession
+function readerLink(path) {
+ const [,section,slug]=path.split('/')
+ return slug && slug!=='README' && ['templates','tutorial','cases'].includes(section)?
+   '#read/'+section+'/'+(section==='tutorial'?slug.match(/^T?\d\d/)?.[0]||'':slug):''
+}
+function resetReader(){
+ readingSession?.abort()
+ readingSession=null
+ document.body.classList.remove('reading')
+}
+function readerLabel(item){
+ return item.name||item.text.replace(/^\d+ · /,'').replace(/^[A-Za-z]+:/,'')
+}
+function readerSidebar(type,active,sections,label){
+ const itemLink=item=>{
+  const idx=templates.indexOf(item)
+  const mark=item.name?icon(glyphs[idx]||'network',16):'<span>'+item.text.split(' ·')[0]+'</span>'
+  return `<a href="${doc(item.link)}" ${item===active?'aria-current="page"':''}>${mark}<span>${readerLabel(item)}</span></a>`
+ }
+ return `<a class="shelfTitle" href="#${page}">${icon(type==='tutorial'?'book-open':type==='cases'?'ticket':'layers',19)}${label}</a>`+
+ sections.map(([title,list])=>`<details ${list.includes(active)?'open':''}><summary>${title}${icon('chevron-down',15)}</summary>${list.map(itemLink).join('')}</details>`).join('')
+}
+function openReader(type,slug,section){
+ const config={
+  tutorial:['learn','学习路线',[...lessons,...catalog.topics],[...groups.map((g,i)=>[subjects[i],g]),['专题',catalog.topics]]],
+  templates:['templates','架构模板',[...templates,...catalog.supplements],[...Object.keys(categories).slice(1).map(k=>[categories[k],templates.filter(t=>t.cat===k)]),['专题',catalog.supplements]]],
+  cases:['cases','实战案例',cases,[['项目推演',cases]]]
+ }
+ if(!Object.hasOwn(config,type))return false
+ const [route,label,list,parts]=config[type]
+ const index=list.findIndex(item=>readerLink(item.link)==='#read/'+type+'/'+slug)
+ if(index<0)return false
+ page=route
+ const active=list[index],title=readerLabel(active),group=parts.find(p=>p[1].includes(active))[0]
+ const session=readingSession=new AbortController()
+ document.body.classList.add('reading')
+ frame()
+ document.title=title+' · Awesome Architecture'
+ const code=String(index+1).padStart(2,'0')
+ const meta=group==='专题'?'拓展专题':type==='tutorial'?'第 '+code+' 章':type==='cases'?'案例 '+code+' · '+active.text.split('· ')[1].split(':')[0]:categories[active.cat]
+ const trail=type==='tutorial'?group:type==='templates'?'模板详情':'案例阅读'
+ const assoc=type==='cases'?index:scenes.findIndex(s=>s.template===slug)
+ const lab=scenes[assoc]
+ const intro=lab?`<a class="labLink" href="${sceneUrl(assoc,1,lab.stages[1].focus)}">${icon('circle-play',17)}体验架构推演${icon('arrow-right',15)}</a>`:''
+ const step=(item,dir)=>item?`<a href="${doc(item.link)}"><small>${dir}</small><strong>${readerLabel(item)}</strong></a>`:'<span></span>'
+ const sidebar=readerSidebar(type,active,parts,label)
+ $('main').className='reader'
+ $('main').innerHTML=`<div class="readProgress"></div>
+ <aside class="shelf">${sidebar}</aside>
+ <article>
+ <div class="rTop"><div class="crumb"><a href="#home">首页</a>${icon('chevron-right',14)}<a href="#${route}">${label}</a>${icon('chevron-right',14)}${trail}</div>
+ <a class="source" target="_blank" rel="noopener" href="${original(active.link)}">原版页面 ${icon('arrow-up-right',14)}</a></div>
+ <div class="readTools"><button data-reader="shelf">${icon('library-big',16)} 同类文章</button><button data-reader="outline">${icon('list-ordered',16)} 本页目录</button></div>
+ <div class="byline"><b>${meta}</b><span id="estimate"></span>${intro}</div>
+ <h1>${title}</h1>
+ <div class="story" aria-busy="true">正在载入正文…</div>
+ <div class="adjacent">${step(list[index-1],'上一篇')}${step(list[index+1],'下一篇')}</div>
+ </article>
+ <aside class="outline"><div class="outlineTitle">${icon('list-ordered',16)}本页目录</div><div class="toc"></div>
+ <button data-reader="top">${icon('arrow-left',15)}回到顶部</button></aside>`
+ window.scrollTo(0,0)
+ const currentLink=$('.shelf [aria-current]')
+ if(currentLink.offsetTop>window.innerHeight*.6) $('.shelf').scrollTop=currentLink.offsetTop-170
+ const path=active.link
+ const source=contentDB?Promise.resolve(contentDB[path]):fetch(new URL('articles'+path+'.json',siteRoot),{signal:session.signal}).then(r=>{
+   if(!r.ok)throw Error('article unavailable')
+   return r.json()
+ })
+ source.then(data=>{
+  if(session.signal.aborted)return
+  fillReader(data,path,section,session.signal)
+ }).catch(err=>{
+  if(session.signal.aborted)return
+  console.error(err)
+  $('.story').innerHTML=`暂时无法载入正文，请<a href="${original(path)}">打开原版页面</a>。`
+ })
+ return true
+}
+function fillReader(data,path,section,signal){
+ const story=$('.story')
+ const fragment=document.createElement('template')
+ fragment.innerHTML=data.body
+ const body=fragment.content.querySelector('.vp-doc > div')
+ body.querySelectorAll('h1,.header-anchor,.quiz-icon,script,iframe,style').forEach(n=>n.remove())
+ body.querySelectorAll('a[href]').forEach(a=>{
+  const href=a.getAttribute('href')
+  if(/^https?:|^mailto:/i.test(href))return
+  if(href.startsWith('#')){a.dataset.jump=decodeURIComponent(href.slice(1));a.href=readerLink(path);return}
+  const dest=new URL(href,original(path))
+  const internalPath=dest.pathname.startsWith(siteRoot.pathname)?'/'+dest.pathname.slice(siteRoot.pathname.length):dest.pathname
+  const link=decodeURIComponent(internalPath).replace(/\.(html|md)$/,'')
+  const item=[...lessons,...templates,...cases,...catalog.topics,...catalog.supplements].find(t=>t.link===link)
+  a.href=item?readerLink(link)+(dest.hash?'/'+encodeURIComponent(decodeURIComponent(dest.hash.slice(1))):''):
+   ({'/tutorial/README':'#learn','/templates/README':'#templates','/cases/README':'#cases','/':'#home'})[link] ||original(link)+dest.hash
+ })
+ body.querySelectorAll('h2,h3').forEach(h=>{
+   if(h.firstChild?.nodeType===3)h.firstChild.textContent=h.firstChild.textContent.replace(/^[🧪📚🧠📌🎯⚖📝🧭️\s]+/u,'').replace(/\s*⭐\s*$/u,'')
+ })
+ body.querySelectorAll('table').forEach(t=>{
+  const shell=document.createElement('div');shell.className='tableScroll'
+  t.replaceWith(shell);shell.append(t)
+ })
+ body.querySelectorAll('button.copy').forEach(btn=>{
+   btn.innerHTML=icon('clipboard-list',16);btn.title='复制代码'
+   btn.onclick=async()=>{
+    try{await navigator.clipboard.writeText(btn.parentNode.querySelector('pre').textContent);btn.innerHTML=icon('check',16)}
+    catch{btn.textContent='请手动复制'}
+    setTimeout(()=>btn.innerHTML=icon('clipboard-list',16),1800)
+   }
+ })
+ body.querySelectorAll('.quiz').forEach((quiz,i)=>{
+   const opts=[...quiz.querySelectorAll('button.quiz-opt')],test=data.tests[i]
+   const answer=document.createElement('div');answer.setAttribute('role','status')
+   quiz.append(answer)
+   opts.forEach((btn,n)=>btn.onclick=()=>{
+    opts.forEach(o=>o.setAttribute('aria-pressed',o===btn))
+    const right=test.answer===n
+    answer.className=right?'correct':'retry'
+    answer.textContent=right?'回答正确。'+test.why:'再想想，试试其他选项。'
+   })
+ })
+ body.querySelectorAll('.dc-btn').forEach(b=>{
+  const verdict=document.createElement('p');verdict.hidden=true;verdict.textContent=data.verdict;b.after(verdict)
+  b.textContent='查看取舍'
+  b.onclick=()=>{verdict.hidden=!verdict.hidden;b.setAttribute('aria-expanded',!verdict.hidden);b.textContent=verdict.hidden?'查看取舍':'收起说明'}
+ })
+ const rawLength=Array.from(body.querySelectorAll('.flowOriginal')).reduce((n,el)=>n+el.textContent.replace(/\s/g,'').length,0)
+ const minutes=Math.max(1,Math.round((body.textContent.replace(/\s/g,'').length-rawLength)/380))
+ story.replaceChildren(...body.childNodes);story.setAttribute('aria-busy','false')
+ $('#estimate').innerHTML=icon('clock',14)+'约 '+minutes+' 分钟阅读'
+ const headings=$$('.story h2')
+ const toc=$('.toc')
+ for(const h of headings){
+  const b=document.createElement('a')
+  b.href=readerLink(path)+'/'+encodeURIComponent(h.id)
+  b.dataset.jump=h.id
+  b.textContent=h.textContent.trim().replace(/^([一二三四五六七八九十]+、|\d+\.\s*)/,'').split(/[：:]/)[0]
+  b.title=h.textContent.trim()
+  toc.append(b)
+ }
+ const figures=Array.from(story.querySelectorAll('figure.reportFlow'))
+ if(figures.length){
+  const entry=document.createElement('button')
+  entry.className='diagramIndex'
+  entry.dataset.reader='diagrams'
+  entry.innerHTML=icon('workflow',15)+'本页图解 · '+figures.length
+  $('.byline').insertBefore(entry,$('.labLink')||null)
+ }
+ const links=Array.from(toc.children)
+ const bar=$('.readProgress')
+ function update(){
+  const atEnd=scrollY+innerHeight>=document.documentElement.scrollHeight-3
+  const index=atEnd?headings.length-1:Math.max(0,headings.findLastIndex(h=>h.getBoundingClientRect().top<135))
+  links.forEach((l,i)=>l.classList.toggle('here',i===index))
+  bar.style.width=Math.min(100,100*scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight))+'%'
+ }
+ function move(id){
+  const h=document.getElementById(id)
+  if(h)h.scrollIntoView({block:'start'})
+ }
+ document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-reader],[data-jump]')
+  if(!el)return
+  e.preventDefault()
+  const {reader,jump}=el.dataset
+  if(jump){
+   dialog.close()
+   history.replaceState(null,'',readerLink(path)+'/'+encodeURIComponent(jump))
+   move(jump)
+  }else if(reader==='diagrams'){
+   dialog.classList.remove('sheet')
+   dialog.setAttribute('aria-label','本页图解')
+   dialog.innerHTML=`<div class="indexHead"><strong>本页图解</strong><button class="tool" data-do="close" aria-label="关闭">${icon('x')}</button></div><div class="results"></div>`
+   for(const [i,figure] of figures.entries()){
+    const a=document.createElement('a')
+    a.href=readerLink(path)+'/'+figure.id
+    a.dataset.jump=figure.id
+    const n=document.createElement('small')
+    n.textContent=String(i+1).padStart(2,'0')
+    a.append(n,figure.querySelector('figcaption strong').textContent)
+    $('.results').append(a)
+   }
+   dialog.showModal()
+  }else if(reader==='top'){
+   history.replaceState(null,'',readerLink(path))
+   window.scrollTo(0,0)
+  }else{
+   const label=reader==='shelf'?'同类文章':'本页目录'
+   dialog.classList.add('sheet');dialog.setAttribute('aria-label',label)
+   dialog.innerHTML=`<div class="rDrawer"><button class="tool" data-do="close" aria-label="关闭">${icon('x')}</button><strong>${label}</strong>${reader==='shelf'?$('.shelf').innerHTML:toc.outerHTML}</div>`
+   dialog.showModal()
+  }
+ },{signal})
+ window.addEventListener('scroll',update,{passive:true,signal})
+ if(section)move(decodeURIComponent(section))
+ update()
+}
