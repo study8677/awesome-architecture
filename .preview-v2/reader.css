@@ -79,3 +79,10 @@
 .diagramIndex{color:var(--green);font-weight:550;gap:5px;padding:4px 0}
 .diagramIndex:hover{text-decoration:underline;text-underline-offset:4px}
 .indexHead{display:flex;align-items:center;justify-content:space-between;padding:0 10px 8px 14px;border-bottom:1px solid var(--border)}
+.comments{margin-top:48px;padding-top:28px;border-top:1px solid var(--border)}
+.comments__head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.comments__title{font-size:21px;font-weight:665;letter-spacing:-.02em;color:var(--text)}
+.comments__annotate{display:inline-flex;align-items:center;padding:7px 14px;border:1px solid var(--border);border-radius:18px;background:var(--panel);color:var(--muted);font-size:13px;line-height:1.45}
+.comments__annotate:hover{border-color:var(--green);color:var(--text)}
+.comments__annotate.on{background:var(--wash);color:var(--deep);border-color:var(--green);font-weight:600}
+.comments .giscus{min-height:150px}

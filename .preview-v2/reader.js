@@ -1,5 +1,124 @@
 // Reader routes are based on the existing catalog, so a URL stays readable when shared locally.
-let readingSession
+const CANONICAL_SITE='https://study8677.github.io/awesome-architecture/'
+const GISCUS_CONFIG={
+ repo:'study8677/awesome-architecture',
+ repoId:'R_kgDOSlbKGA',
+ category:'Announcements',
+ categoryId:'DIC_kwDOSlbKGM4C9yTw',
+ origin:'https://giscus.app'
+}
+const ANNOTATION_STORAGE_KEY='awesome-arch-annotations-enabled'
+const HYPOTHESIS_SCRIPT_ID='hypothesis-embed-script'
+const GISCUS_RETURN_KEY='aa-giscus-return'
+let readingSession,hypothesisBoundUrl=null
+
+function canonicalDocUrl(path){
+ if(!path)return CANONICAL_SITE
+ const clean=path.replace(/^\/+/,'').replace(/\.html$/,'')
+ return new URL(clean,CANONICAL_SITE).href
+}
+function giscusTerm(path){
+ return new URL(canonicalDocUrl(path)).pathname.replace(/^\/+/,'').replace(/\.html$/,'')
+}
+function giscusThemeName(){
+ return document.documentElement.dataset.theme==='dark'?'dark':'light'
+}
+function setCanonicalMetadata(path){
+ const href=canonicalDocUrl(path)
+ let link=document.querySelector('link[rel="canonical"]')
+ if(!link){
+  link=document.createElement('link')
+  link.rel='canonical'
+  document.head.appendChild(link)
+ }
+ link.href=href
+ let backlink=document.querySelector('meta[name="giscus:backlink"]')
+ if(!backlink){
+  backlink=document.createElement('meta')
+  backlink.name='giscus:backlink'
+  document.head.appendChild(backlink)
+ }
+ backlink.content=href
+ return href
+}
+function isAnnotationsEnabled(){
+ try{return localStorage.getItem(ANNOTATION_STORAGE_KEY)==='1'}catch{return false}
+}
+function loadHypothesis(targetUrl){
+ if(document.getElementById(HYPOTHESIS_SCRIPT_ID)){
+  if(hypothesisBoundUrl&&targetUrl&&hypothesisBoundUrl!==targetUrl){
+   location.reload()
+  }
+  return
+ }
+ hypothesisBoundUrl=targetUrl||canonicalDocUrl('')
+ const s=document.createElement('script')
+ s.id=HYPOTHESIS_SCRIPT_ID
+ s.src='https://hypothes.is/embed.js'
+ s.async=true
+ document.head.appendChild(s)
+}
+function toggleAnnotations(targetUrl){
+ if(isAnnotationsEnabled()){
+  try{localStorage.removeItem(ANNOTATION_STORAGE_KEY)}catch{}
+  location.reload()
+ }else{
+  try{localStorage.setItem(ANNOTATION_STORAGE_KEY,'1')}catch{}
+  const btn=$('.comments__annotate')
+  if(btn){
+   btn.classList.add('on')
+   btn.setAttribute('aria-pressed','true')
+   btn.textContent='🖍️ 划词标注已开启 · 点击关闭'
+  }
+  loadHypothesis(targetUrl)
+ }
+}
+function syncCommentsTheme(){
+ const iframe=document.querySelector('iframe.giscus-frame')
+ iframe?.contentWindow?.postMessage(
+  {giscus:{setConfig:{theme:giscusThemeName()}}},
+  GISCUS_CONFIG.origin
+ )
+}
+function commentsMarkup(withAnnotations=true){
+ const enabled=isAnnotationsEnabled()
+ const annotateBtn=withAnnotations?`<button type="button" class="comments__annotate${enabled?' on':''}" data-do="annotate" aria-pressed="${enabled}" title="由 Hypothesis (hypothes.is) 提供。开启后，选中正文文字即可高亮 + 评论；右侧会出现侧边栏。">${enabled?'🖍️ 划词标注已开启 · 点击关闭':'🖍️ 启用划词标注(Hypothesis)'}</button>`:''
+ return `<div class="comments" role="region" aria-label="评论区"><div class="comments__head"><h2 class="comments__title">💬 评论</h2>${annotateBtn}</div><div class="giscus"></div></div>`
+}
+function mountComments(path,{withAnnotations=true}={}){
+ const canonicalUrl=setCanonicalMetadata(path)
+ try{if(location.hash)sessionStorage.setItem(GISCUS_RETURN_KEY,location.hash)}catch{}
+ const host=$('.comments .giscus')
+ if(host){
+  host.innerHTML=''
+  const s=document.createElement('script')
+  s.src=GISCUS_CONFIG.origin+'/client.js'
+  const attrs={
+   'data-repo':GISCUS_CONFIG.repo,
+   'data-repo-id':GISCUS_CONFIG.repoId,
+   'data-category':GISCUS_CONFIG.category,
+   'data-category-id':GISCUS_CONFIG.categoryId,
+   'data-mapping':'specific',
+   'data-term':giscusTerm(path),
+   'data-strict':'0',
+   'data-reactions-enabled':'1',
+   'data-emit-metadata':'0',
+   'data-input-position':'top',
+   'data-theme':giscusThemeName(),
+   'data-lang':'zh-CN',
+   'data-loading':'lazy'
+  }
+  for(const [k,v] of Object.entries(attrs))s.setAttribute(k,v)
+  s.crossOrigin='anonymous'
+  s.async=true
+  host.appendChild(s)
+ }
+ const btn=$('.comments__annotate')
+ if(btn)btn.dataset.canonical=canonicalUrl
+ if(withAnnotations&&isAnnotationsEnabled()){
+  loadHypothesis(canonicalUrl)
+ }
+}
 function readerLink(path) {
  const [,section,slug]=path.split('/')
  return slug && slug!=='README' && ['templates','tutorial','cases'].includes(section)?
@@ -57,6 +176,7 @@ function openReader(type,slug,section){
  <h1>${title}</h1>
  <div class="story" aria-busy="true">正在载入正文…</div>
  <div class="adjacent">${step(list[index-1],'上一篇')}${step(list[index+1],'下一篇')}</div>
+ ${commentsMarkup(true)}
  </article>
  <aside class="outline"><div class="outlineTitle">${icon('list-ordered',16)}本页目录</div><div class="toc"></div>
  <button data-reader="top">${icon('arrow-left',15)}回到顶部</button></aside>`
@@ -64,6 +184,7 @@ function openReader(type,slug,section){
  const currentLink=$('.shelf [aria-current]')
  if(currentLink.offsetTop>window.innerHeight*.6) $('.shelf').scrollTop=currentLink.offsetTop-170
  const path=active.link
+ setCanonicalMetadata(path)
  const source=contentDB?Promise.resolve(contentDB[path]):fetch(new URL('articles'+path+'.json',siteRoot),{signal:session.signal}).then(r=>{
    if(!r.ok)throw Error('article unavailable')
    return r.json()
@@ -195,5 +316,6 @@ function fillReader(data,path,section,signal){
  },{signal})
  window.addEventListener('scroll',update,{passive:true,signal})
  if(section)move(decodeURIComponent(section))
+ mountComments(path,{withAnnotations:true})
  update()
 }

@@ -109,7 +109,7 @@ function casePage(){
  <div class="under">教学推演 · 数值为案例估算或设计目标，无实时流量接入。</div>
  <div class="exercise"><div class="eyebrow">${icon('git-branch')} 决策练习</div><h3>${s.quiz}</h3>
  <div class="options">${s.options.map(([t],i)=>`<button data-option="${i}" aria-pressed="false"><b>${'ABC'[i]}</b>${t}</button>`).join('')}</div><div id="answer" aria-live="polite"></div></div>
- <div class="sectionTitle next">${openDoc(lessons[s.chapter-1].link,'相关章节 · '+lessons[s.chapter-1].text)}<a class="inline" href="${sceneUrl((scene+1)%3,1,'')}">下一案例 ${icon('arrow-right')}</a></div>`
+ <div class="sectionTitle next">${openDoc(lessons[s.chapter-1].link,'相关章节 · '+lessons[s.chapter-1].text)}<a class="inline" href="${sceneUrl((scene+1)%3,1,'')}">下一案例 ${icon('arrow-right')}</a></div>${commentsMarkup(true)}`
 }
 function match(row,q){
  const terms=[row.name,row.desc,row.text,row.slug==='payment-system'?'重复扣款':''].filter(Boolean).join(' ').toLowerCase()
@@ -127,7 +127,7 @@ function library(){
  <div class="tabs">${Object.entries(categories).map(([k,t])=>`<button data-cat="${k}" aria-pressed="${k==='all'}">${t}</button>`).join('')}<span id="count"></span></div><div class="grid" id="matches"></div>`
 }
 function learn(group){
- return `<h1 class="title">学习路线</h1><div class="lessons">${groups.map((g,i)=>`<details ${i===group?'open':''}><summary><span class="num">0${i+1}</span>${subjects[i]}<small>${g.length} 章</small>${icon('chevron-down')}</summary>${g.map(l=>openDoc(l.link,l.text)).join('')}</details>`).join('')}</div>`
+ return `<h1 class="title">学习路线</h1><div class="lessons">${groups.map((g,i)=>`<details ${i===group?'open':''}><summary><span class="num">0${i+1}</span>${subjects[i]}<small>${g.length} 章</small>${icon('chevron-down')}</summary>${g.map(l=>openDoc(l.link,l.text)).join('')}</details>`).join('')}</div>${commentsMarkup(true)}`
 }
 const dialog=$('dialog')
 function nodeSheet(){
@@ -170,6 +170,9 @@ function render(){
  $('main').innerHTML=page==='home'?home():page==='case'?casePage():page==='templates'?library():page==='learn'?learn(+id||0):`<h1 class="title">实战案例</h1><div class="rows">${caseList(6)}</div>`
  if($('#board')){board();observer.observe($('#board'))}
  if(page==='templates')filterTemplates()
+ if(page==='learn')mountComments('/tutorial/README',{withAnnotations:true})
+ else if(page==='case')mountComments(cases[scene].link,{withAnnotations:true})
+ else setCanonicalMetadata('')
  document.title=({home:'像架构师一样思考',case:scenes[scene].name,templates:'架构模板',learn:'学习路线',cases:'实战案例'})[page]+' · Awesome Architecture'
  window.scrollTo(0,0)
 }
@@ -182,7 +185,9 @@ document.addEventListener('click',e=>{
   document.documentElement.dataset.theme=theme()==='moon'?'dark':'light'
   try{localStorage.setItem('aa-theme',document.documentElement.dataset.theme)}catch{}
   el.innerHTML=icon(theme(),19)
+  syncCommentsTheme()
  }
+ if(d.do==='annotate')toggleAnnotations(d.canonical)
  if(d.do==='search')search()
  if(d.do==='close')dialog.close()
  if(d.do==='menu')el.setAttribute('aria-expanded',$('nav').classList.toggle('show'))
@@ -205,5 +210,17 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&e.target.id==='query')$('.results a')?.click()
  if(e.key==='Escape'){$('nav').classList.remove('show');$('.mobile').setAttribute('aria-expanded','false')}
 })
+;(function restoreGiscusAuthReturn(){
+ try{
+  const u=new URL(location.href)
+  const token=u.searchParams.get('giscus')
+  if(!token)return
+  localStorage.setItem('giscus-session',JSON.stringify(token))
+  u.searchParams.delete('giscus')
+  const savedHash=sessionStorage.getItem(GISCUS_RETURN_KEY)
+  if(!u.hash&&savedHash)u.hash=savedHash
+  history.replaceState(null,'',u.pathname+u.search+u.hash)
+ }catch{}
+})()
 window.addEventListener('hashchange',render)
 render()
