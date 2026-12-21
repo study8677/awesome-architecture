@@ -284,8 +284,9 @@ function fillReader(data,path,section,signal){
  document.addEventListener('click',e=>{
   const el=e.target.closest('[data-reader],[data-jump]')
   if(!el)return
-  e.preventDefault()
   const {reader,jump}=el.dataset
+  if(jump&&(e.ctrlKey||e.metaKey||e.shiftKey))return
+  e.preventDefault()
   if(jump){
    dialog.close()
    history.replaceState(null,'',readerLink(path)+'/'+encodeURIComponent(jump))
