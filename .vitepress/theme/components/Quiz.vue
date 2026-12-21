@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useData } from 'vitepress'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 
 const props = defineProps<{
   question: string
@@ -10,7 +10,7 @@ const props = defineProps<{
 }>()
 
 const picked = ref<number | null>(null)
-const answered = ref(false)
+const answered = ref(false); const quizRoot = ref<HTMLElement | null>(null)
 const { lang } = useData()
 
 const isEn = computed(() => lang.value?.startsWith('en'))
@@ -28,14 +28,14 @@ function choose(i: number) {
   picked.value = i
   answered.value = true
 }
-function reset() {
+async function reset() {
   picked.value = null
-  answered.value = false
+  answered.value = false  ; await nextTick();  quizRoot.value?.querySelector<HTMLButtonElement>('.quiz-opt:not(:disabled)')?.focus()
 }
 </script>
 
 <template>
-  <div class="quiz" role="group" :aria-label="question">
+  <div ref="quizRoot" class="quiz" role="group" :aria-label="question">
     <div class="quiz-q"><span class="quiz-icon">🤔</span>{{ question }}</div>
     <ul class="quiz-opts">
       <li v-for="(opt, i) in options" :key="i">
