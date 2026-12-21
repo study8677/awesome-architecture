@@ -160,3 +160,10 @@ This bilingual special topic sits outside the numbered Chapters 01–40. It is f
 > Architecture has no standard answers, only answers that are "more reasonable" under specific constraints.
 > What this tutorial gives you isn't conclusions — it's **the ability to ask the right questions**.
 > When you naturally ask of every technical choice, "why this one? what does it cost?" — you're already thinking like an architect.
+
+---
+
+## 📖 Reference appendices
+
+- [Architecture glossary](./术语表.md): look here when you hit an unfamiliar term while reading the tutorial or templates — each entry gives a one-line intuition and points to the chapter that explains it in depth.
+- [When to upgrade your architecture: quantified trigger signals](./演进触发信号.md): consult this when judging whether a system has genuinely reached the point of needing an architecture upgrade — use measurable bottleneck signals, not a feeling that things look old.
