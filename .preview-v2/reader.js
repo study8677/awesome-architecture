@@ -285,7 +285,7 @@ function fillReader(data,path,section,signal){
   const el=e.target.closest('[data-reader],[data-jump]')
   if(!el)return
   const {reader,jump}=el.dataset
-  if(jump&&(e.ctrlKey||e.metaKey||e.shiftKey))return
+  if(jump&&(e.ctrlKey||e.metaKey||e.shiftKey)&&el.closest('.toc'))return
   e.preventDefault()
   if(jump){
    dialog.close()

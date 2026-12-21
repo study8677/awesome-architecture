@@ -10,7 +10,7 @@ const stub=new Proxy(function(){},{
   apply:()=>stub
 })
 
-test('modified clicks on section links keep native navigation',()=>{
+test('modified clicks keep native navigation on TOC links only',()=>{
   let onClick,replaced=0
   const context=vm.createContext({
     $:()=>stub,$$:()=>[],icon:()=>'',dialog:stub,window:stub,localStorage:stub,sessionStorage:stub,URL,scrollY:0,innerHeight:0,
@@ -21,9 +21,9 @@ test('modified clicks on section links keep native navigation',()=>{
   vm.runInContext(fs.readFileSync(new URL('../.preview-v2/reader.js',import.meta.url),'utf8'),context)
   context.fillReader({body:''},'/templates/demo/README','',undefined)
 
-  const click=modifiers=>{
+  const click=(modifiers,inToc=true)=>{
     let prevented=false
-    const link={dataset:{jump:'第二节'}}
+    const link={dataset:{jump:'第二节'},closest:selector=>inToc&&selector==='.toc'?{}:null}
     onClick({...modifiers,target:{closest:()=>link},preventDefault:()=>prevented=true})
     return prevented
   }
@@ -31,4 +31,7 @@ test('modified clicks on section links keep native navigation',()=>{
   assert.equal(replaced,0)
   assert.equal(click({}),true)
   assert.equal(replaced,1)
+  // Diagram index links also carry data-jump but sit outside the TOC.
+  for(const key of ['ctrlKey','metaKey','shiftKey'])assert.equal(click({[key]:true},false),true,key)
+  assert.equal(replaced,4)
 })
