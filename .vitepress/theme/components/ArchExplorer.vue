@@ -33,6 +33,9 @@ const generalLabel = computed(() => (isEn.value ? 'General' : '通用'))
 
 const filter = ref<TabKey>('all')
 const filtered = computed(() => (filter.value === 'all' ? items.value : items.value.filter((i) => i.cat === filter.value)))
+const resultCountLabel = computed(() =>
+  isEn.value ? `${filtered.value.length} results` : `共 ${filtered.value.length} 项结果`
+)
 </script>
 
 <template>
@@ -42,9 +45,11 @@ const filtered = computed(() => (filter.value === 'all' ? items.value : items.va
         v-for="tb in tabs"
         :key="tb.k"
         :class="['ax-tab', filter === tb.k ? 'active' : '']"
+        :aria-pressed="filter === tb.k"
         @click="filter = tb.k"
       >{{ tb.t }}</button>
     </div>
+    <p class="ax-status" aria-live="polite">{{ resultCountLabel }}</p>
     <div class="ax-grid">
       <a v-for="it in filtered" :key="it.link" class="ax-card" :href="withBase(it.link)">
         <div class="ax-ic">{{ it.icon }}</div>
@@ -65,6 +70,7 @@ const filtered = computed(() => (filter.value === 'all' ? items.value : items.va
 }
 .ax-tab:hover { border-color: var(--vp-c-brand-1); }
 .ax-tab.active { background: var(--vp-c-brand-1); color: #fff; border-color: var(--vp-c-brand-1); }
+.ax-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .ax-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
 .ax-card {
   position: relative; display: block; padding: 18px;
