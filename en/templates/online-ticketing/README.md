@@ -3,6 +3,8 @@
 > **Representative products / prototypes**: Ticketmaster, SeatGeek, Damai, 12306, and all kinds of "flash sales"
 > **One-line definition**: When a flood of users fight over a limited supply of seats / inventory the instant sales open, guarantee no overselling, relative fairness, and that the system isn't knocked over.
 
+> 📖 **Worked example**: for a concrete case that actually builds the waiting room, seat holds, and recovery under extreme demand, see [StarArena: a 20,000-seat concert ticketing system](../../cases/stararena-ticketing/README.md) — it turns this template's waiting-room, seat-hold, and recovery ideas into a complete, comparable scenario.
+
 ---
 
 ## 1. One-Line Definition
