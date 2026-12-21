@@ -124,7 +124,7 @@ function filterTemplates(){
 }
 function library(){
  return `<h1 class="title">架构模板</h1><label class="field">${icon('search')}<input type="search" id="filter" placeholder="跨分类搜索名称或关键词，如「支付 幂等」" aria-label="搜索架构模板"></label>
- <div class="tabs">${Object.entries(categories).map(([k,t])=>`<button data-cat="${k}" aria-pressed="${k==='all'}">${t}</button>`).join('')}<span id="count"></span></div><div class="grid" id="matches"></div>`
+ <div class="tabs">${Object.entries(categories).map(([k,t])=>`<button data-cat="${k}" aria-pressed="${k==='all'}">${t}</button>`).join('')}<span id="count" role="status" aria-live="polite" aria-atomic="true"></span></div><div class="grid" id="matches"></div>`
 }
 function learn(group){
  return `<h1 class="title">学习路线</h1><div class="lessons">${groups.map((g,i)=>`<details ${i===group?'open':''}><summary><span class="num">0${i+1}</span>${subjects[i]}<small>${g.length} 章</small>${icon('chevron-down')}</summary>${g.map(l=>openDoc(l.link,l.text)).join('')}</details>`).join('')}</div>${commentsMarkup(true)}`
