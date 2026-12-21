@@ -100,6 +100,9 @@ dialog{width:min(92vw,580px);background:var(--panel);color:var(--text);border:1p
 dialog::backdrop{background:#0a211d50;backdrop-filter:blur(4px)}
 .results{max-height:54vh;overflow:auto;margin-top:10px}.results a,.results p{font-size:15px;padding:14px;gap:15px;border-radius:8px}
 .results a:hover,.results a:focus-visible{background:var(--wash)}.results small{color:var(--green);flex-shrink:0}.results svg{margin-left:auto}
+.searchHandoff{display:flex;align-items:center;gap:7px;margin-top:8px;padding:11px 14px 2px;border-top:1px solid var(--border);color:var(--muted);font-size:13px;flex-wrap:wrap}
+.searchHandoff a{margin-left:auto;display:flex;align-items:center;gap:4px;color:var(--green);white-space:nowrap}
+.searchHandoff a:hover{text-decoration:underline}
 
 @media(max-width:1160px){
  .container{width:92%}.bar{gap:30px}.search{min-width:140px}.wide{display:none}.pitch p{max-width:94%}
