@@ -141,6 +141,15 @@ This bilingual special topic sits outside the numbered Chapters 01–40. It is f
 
 ---
 
+## 🔖 Reference appendices
+
+- Hit an unfamiliar term while reading → [Appendix · Architecture Glossary](./术语表.md): a one-line intuition for each entry, plus the chapter that explains it in depth.
+- Feel that a system "needs an upgrade" but aren't sure → [Appendix · When to Upgrade Your Architecture: Quantified Trigger Signals](./演进触发信号.md): replace "it feels old" with observable, quantified signals.
+
+> Both appendices are quick-reference material; read them in any order and come back whenever you need them.
+
+---
+
 ## After finishing, you should be able to
 
 - [ ] Take a vague requirement and ask the right questions to break it into clear constraints and quality goals.
