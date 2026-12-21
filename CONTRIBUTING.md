@@ -23,8 +23,12 @@
 
 ## 本地预览
 
+建议使用与 CI 相同的 Node 22 和 pnpm 10。先确认本地版本,再按 lockfile 安装依赖:
+
 ```bash
-pnpm install
+node --version    # v22.x
+pnpm --version    # 10.x
+pnpm install --frozen-lockfile
 pnpm docs:dev     # 本地起交互站,边写边看
 pnpm docs:check   # 检查中英文件、组件和模板结构的一致性,以及英文站内链接
 pnpm docs:build   # 构建——会【严格检查死链】,必须通过
