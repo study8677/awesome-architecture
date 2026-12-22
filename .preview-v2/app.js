@@ -17,10 +17,11 @@ const current=()=>scenes[scene].stages[stage]
 const sceneUrl=(id=scene,s=stage,n=focus)=>'#case/'+id+'/'+s+'/'+n
 const openDoc=(path,title)=>`<a class="inline" href="${doc(path)}">${title}${icon('arrow-up-right',16)}</a>`
 const theme=()=>document.documentElement.dataset.theme==='dark'?'sun':'moon'
+const themeLabel=()=>document.documentElement.dataset.theme==='dark'?'切换到浅色模式':'切换到深色模式'
 try{document.documentElement.dataset.theme=localStorage.getItem('aa-theme')||'light'}catch{}
 function frame(){
  $('header').innerHTML=`<div class="container bar">${brand}<nav>${[['home','首页'],['learn','学习路线'],['templates','架构模板'],['cases','实战案例']].map(([key,t])=>`<a href="#${key}" ${page===key||key==='cases'&&page==='case'?'aria-current="page"':''}>${t}</a>`).join('')}</nav>
- <div class="tools"><button class="search" data-do="search" aria-label="搜索目录">${icon('search',16)}<span>搜索内容</span><kbd>⌘ K</kbd></button><a class="tool locale" href="${typeof englishHref==='function'?englishHref():original('/en/')}" aria-label="English">EN</a><button class="tool" data-do="theme" aria-label="切换深浅色">${icon(theme(),19)}</button><a class="tool git" href="${github}" aria-label="GitHub" target="_blank" rel="noopener">${icon('github',20)}</a><button class="tool mobile" data-do="menu" aria-label="导航菜单" aria-expanded="false">${icon('menu',22)}</button></div></div>`
+ <div class="tools"><button class="search" data-do="search" aria-label="搜索目录">${icon('search',16)}<span>搜索内容</span><kbd>⌘ K</kbd></button><a class="tool locale" href="${typeof englishHref==='function'?englishHref():original('/en/')}" aria-label="English">EN</a><button class="tool" data-do="theme" aria-label="${themeLabel()}" aria-pressed="${document.documentElement.dataset.theme==='dark'}">${icon(theme(),19)}</button><a class="tool git" href="${github}" aria-label="GitHub" target="_blank" rel="noopener">${icon('github',20)}</a><button class="tool mobile" data-do="menu" aria-label="导航菜单" aria-expanded="false">${icon('menu',22)}</button></div></div>`
  $('footer').innerHTML=`<div class="container bar">${brand}<div><a href="${original('/tutorial/README')}">完整文档</a><a href="https://github.com/study8677/architecture-copilot" target="_blank" rel="noopener">AI 架构副驾 ${icon('arrow-up-right',15)}</a><a href="${github}" target="_blank" rel="noopener">GitHub ${icon('arrow-up-right',15)}</a></div></div>`
 }
 function tiles(items){
@@ -195,6 +196,8 @@ document.addEventListener('click',e=>{
   document.documentElement.dataset.theme=theme()==='moon'?'dark':'light'
   try{localStorage.setItem('aa-theme',document.documentElement.dataset.theme)}catch{}
   el.innerHTML=icon(theme(),19)
+  el.setAttribute('aria-label',themeLabel())
+  el.setAttribute('aria-pressed',String(document.documentElement.dataset.theme==='dark'))
   syncCommentsTheme()
  }
  if(d.do==='annotate')toggleAnnotations(d.canonical)
