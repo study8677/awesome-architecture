@@ -227,10 +227,14 @@ function fillReader(data,path,section,signal){
  })
  body.querySelectorAll('button.copy').forEach(btn=>{
    btn.innerHTML=icon('clipboard-list',16);btn.title='复制代码'
+   let resetTimer,attempt=0
    btn.onclick=async()=>{
-    try{await navigator.clipboard.writeText(btn.parentNode.querySelector('pre').textContent);btn.innerHTML=icon('check',16)}
-    catch{btn.textContent='请手动复制'}
-    setTimeout(()=>btn.innerHTML=icon('clipboard-list',16),1800)
+    clearTimeout(resetTimer)
+    const current=++attempt
+    try{await navigator.clipboard.writeText(btn.parentNode.querySelector('pre').textContent);if(current!==attempt)return;btn.innerHTML=icon('check',16)}
+    catch{if(current!==attempt)return;btn.textContent='请手动复制'}
+    clearTimeout(resetTimer)
+    resetTimer=setTimeout(()=>btn.innerHTML=icon('clipboard-list',16),1800)
    }
  })
  body.querySelectorAll('.quiz').forEach((quiz,i)=>{
