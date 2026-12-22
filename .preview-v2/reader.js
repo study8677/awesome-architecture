@@ -288,7 +288,12 @@ function fillReader(data,path,section,signal){
  function update(){
   const atEnd=scrollY+innerHeight>=document.documentElement.scrollHeight-3
   const index=atEnd?headings.length-1:Math.max(0,headings.findLastIndex(h=>h.getBoundingClientRect().top<135))
-  links.forEach((l,i)=>l.classList.toggle('here',i===index))
+  links.forEach((l,i)=>{
+   const here=i===index
+   l.classList.toggle('here',here)
+   if(here)l.setAttribute('aria-current','location')
+   else l.removeAttribute('aria-current')
+  })
   bar.style.width=Math.min(100,100*scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight))+'%'
  }
  function move(id){
