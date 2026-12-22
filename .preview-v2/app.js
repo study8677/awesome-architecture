@@ -167,6 +167,7 @@ function results(){
 const observer=new ResizeObserver(draw)
 function render(){
  observer.disconnect();dialog.close()
+ $('dialog.flowViewer[open]')?.close()
  resetReader()
  const [route,id,s,k]=location.hash.slice(1).split('/')
  if(route==='read' && openReader(id,s,k))return
