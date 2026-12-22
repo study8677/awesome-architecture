@@ -54,12 +54,37 @@ for (const section of ['tutorial', 'templates', 'cases']) {
 }
 
 // 3. 正式架构模板 14 段结构检查
+function stripFencedCodeBlocks(markdown) {
+  const lines = markdown.split(/\r?\n/)
+  const out = []
+  let fenceChar = ''
+  let fenceLen = 0
+  for (const line of lines) {
+    if (!fenceChar) {
+      const open = line.match(/^[ ]{0,3}(`{3,}|~{3,})/)
+      if (open) {
+        fenceChar = open[1][0]
+        fenceLen = open[1].length
+        continue
+      }
+      out.push(line)
+    } else {
+      const close = line.match(/^[ ]{0,3}(`{3,}|~{3,})[ \t]*$/)
+      if (close && close[1][0] === fenceChar && close[1].length >= fenceLen) {
+        fenceChar = ''
+        fenceLen = 0
+      }
+    }
+  }
+  return out.join('\n')
+}
+
 const NON_STANDARD_TEMPLATE_DIRS = new Set(['ai-native-organization'])
 for (const prefix of ['templates', 'en/templates']) {
   for (const entry of fs.readdirSync(path.join(ROOT, prefix), { withFileTypes: true })) {
     if (!entry.isDirectory() || NON_STANDARD_TEMPLATE_DIRS.has(entry.name)) continue
     const file = path.posix.join(prefix, entry.name, 'README.md')
-    const content = fs.readFileSync(path.join(ROOT, file), 'utf-8')
+    const content = stripFencedCodeBlocks(fs.readFileSync(path.join(ROOT, file), 'utf-8'))
     for (let i = 1; i <= 13; i++) {
       const re = new RegExp(`^##\\s+${i}\\.`, 'm')
       if (!re.test(content)) {
