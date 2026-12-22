@@ -207,7 +207,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{if(e.target.id==='filter')filterTemplates();if(e.target.id==='query')results()})
 document.addEventListener('keydown',e=>{
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!dialog.open)search()}
- if(e.key==='Enter'&&e.target.id==='query')$('.results a')?.click()
+ // Enter that confirms IME text (Safari reports keyCode 229) is not a search.
+ if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&e.target.id==='query')$('.results a')?.click()
  if(e.key==='Escape'){$('nav').classList.remove('show');$('.mobile').setAttribute('aria-expanded','false')}
 })
 ;(function restoreGiscusAuthReturn(){
