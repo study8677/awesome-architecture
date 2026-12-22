@@ -12,11 +12,26 @@ catalog.topics=[...data.zhTutorialTraining]
 catalog.supplements=[{slug:'ai-native-organization',cat:'ai',name:'AI 原生组织专题',link:'/templates/ai-native-organization/README'}]
 const docs=[...groups.flat(),...catalog.templates,...catalog.cases,...catalog.topics,...catalog.supplements]
 for(const {link} of docs)if(!existsSync(resolve(dist,'.'+link+'.html')))console.warn('Missing local document:',link)
+// Fenced examples render as code, not components, so skip them when reading props from Markdown.
+function stripFences(markdown){
+ let fence=null
+ return markdown.split(/\r?\n/).filter(line=>{
+  if(fence){
+   const end=line.match(/^([\s>]*)(`{3,}|~{3,})\s*$/)
+   if(end&&end[2].startsWith(fence.mark)&&end[1].length<=fence.indent+3)fence=null
+   return false
+  }
+  // A fence may sit inside a quote or list item. Backtick info strings cannot contain backticks.
+  const start=line.match(/^(\s*(?:>\s?|[-*+]\s+|\d+[.)]\s+)*)(`{3,}(?!.*`)|~{3,})/)
+  if(start)fence={mark:start[2],indent:start[1].length}
+  return !start
+ }).join('\n')
+}
 // Keep the original VitePress build intact. Provide only the public article body and quiz data.
 const articles={}
 for(const {link} of docs){
  const html=readFileSync(dist+link+'.html','utf8')
- const source=readFileSync(resolve(root,'..')+link+'.md','utf8')
+ const source=stripFences(readFileSync(resolve(root,'..')+link+'.md','utf8'))
  const content=html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
  if(!content)throw Error('Missing article '+link)
  const body=content.replace(/ data-v-[a-f\d]+/g,'').replace(/<!--.*?-->/g,'')
