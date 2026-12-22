@@ -204,7 +204,11 @@ document.addEventListener('click',e=>{
  if(d.do==='annotate')toggleAnnotations(d.canonical)
  if(d.do==='search')search()
  if(d.do==='close')dialog.close()
- if(d.do==='menu')el.setAttribute('aria-expanded',$('nav').classList.toggle('show'))
+ if(d.do==='menu'){
+  const open=$('nav').classList.toggle('show')
+  el.setAttribute('aria-expanded',open)
+  if(open)$('nav a').focus()
+ }
  if(d.do==='pause'){paused=!paused;draw();syncPause(el)}
  if(d.stage!==undefined){stage=+d.stage;focus=current().focus;board();$('[data-stage="'+stage+'"]').focus({preventScroll:true})}
  if(d.node){focus=d.node;showNode();if(matchMedia('(max-width:780px)').matches)nodeSheet()}
