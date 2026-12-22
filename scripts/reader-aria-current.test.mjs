@@ -155,7 +155,15 @@ test('viewport resize refreshes progress and active section without scrolling an
   const win={
     addEventListener:(type,handler,options)=>{
       registered.push({type,options})
-      winTarget.addEventListener(type,handler,options)
+      const signal=options?.signal
+      if(signal?.aborted)return
+      const listener=event=>handler(event)
+      winTarget.addEventListener(type,listener,{passive:options?.passive===true})
+      // Remove explicitly instead of passing {signal} to Node's EventTarget.
+      // On Node 26.3.0 the internal weak abort callback can be garbage-collected
+      // when multiple listeners share a target, intermittently leaving a
+      // synthetic listener registered after the session signal is aborted.
+      signal?.addEventListener('abort',()=>winTarget.removeEventListener(type,listener),{once:true})
     },
     dispatchEvent:event=>winTarget.dispatchEvent(event),
     scrollTo:()=>{}
