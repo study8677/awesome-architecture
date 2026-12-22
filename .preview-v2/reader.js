@@ -351,6 +351,7 @@ function fillReader(data,path,section,signal){
   }
  },{signal})
  window.addEventListener('scroll',update,{passive:true,signal})
+ window.addEventListener('resize',update,{passive:true,signal})
  if(section)move(decodeURIComponent(section))
  mountComments(path,{withAnnotations:true})
  update()
