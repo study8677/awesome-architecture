@@ -195,7 +195,9 @@ function openReader(type,slug,section){
  }).catch(err=>{
   if(session.signal.aborted)return
   console.error(err)
-  $('.story').innerHTML=`暂时无法载入正文，请<a href="${original(path)}">打开原版页面</a>。`
+  const story=$('.story')
+  story.innerHTML=`暂时无法载入正文，请<a href="${original(path)}">打开原版页面</a>。`
+  story.setAttribute('aria-busy','false')
  })
  return true
 }
