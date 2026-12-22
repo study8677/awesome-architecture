@@ -8,7 +8,7 @@ type TabKey = 'all' | TemplateCategory
 interface Tab { k: TabKey; t: string }
 
 const tabsZh: Tab[] = [
-  { k: 'all', t: '全部 31' },
+  { k: 'all', t: `全部 ${explorerItemsZh.length}` },
   { k: 'common', t: '🗺️ 经典 / 通用' },
   { k: 'ai', t: '🤖 AI 原生' },
   { k: 'agent', t: '🦾 编码 / 自治 Agent' },
@@ -17,7 +17,7 @@ const tabsZh: Tab[] = [
 ]
 
 const tabsEn: Tab[] = [
-  { k: 'all', t: 'All 31' },
+  { k: 'all', t: `All ${explorerItemsEn.length}` },
   { k: 'common', t: '🗺️ Classic / General' },
   { k: 'ai', t: '🤖 AI-native' },
   { k: 'agent', t: '🦾 Coding / Autonomous Agents' },
