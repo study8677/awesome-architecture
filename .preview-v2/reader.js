@@ -10,7 +10,7 @@ const GISCUS_CONFIG={
 const ANNOTATION_STORAGE_KEY='awesome-arch-annotations-enabled'
 const HYPOTHESIS_SCRIPT_ID='hypothesis-embed-script'
 const GISCUS_RETURN_KEY='aa-giscus-return'
-let readingSession,hypothesisBoundUrl=null
+let readingSession,hypothesisBoundUrl=null,activeReaderPath=null
 
 function canonicalDocUrl(path){
  if(!path)return CANONICAL_SITE
@@ -124,9 +124,16 @@ function readerLink(path) {
  return slug && slug!=='README' && ['templates','tutorial','cases'].includes(section)?
    '#read/'+section+'/'+(section==='tutorial'?slug.match(/^T?\d\d/)?.[0]||'':slug):''
 }
+function englishHref(path=activeReaderPath){
+ if(!path)return original('/en/')
+ const clean=path.replace(/^\/+/,'').replace(/\.html$/,'')
+ const section=clean.split('/')[0]
+ return ['tutorial','templates','cases'].includes(section)?original('/en/'+clean):original('/en/')
+}
 function resetReader(){
  readingSession?.abort()
  readingSession=null
+ activeReaderPath=null
  document.body.classList.remove('reading')
 }
 function readerLabel(item){
@@ -154,6 +161,7 @@ function openReader(type,slug,section){
  page=route
  const active=list[index],title=readerLabel(active),group=parts.find(p=>p[1].includes(active))[0]
  const session=readingSession=new AbortController()
+ activeReaderPath=active.en===false?null:active.link
  document.body.classList.add('reading')
  frame()
  document.title=title+' · Awesome Architecture'
