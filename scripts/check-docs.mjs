@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs'
 import path from 'node:path'
+import { missingTemplateSections } from './check-docs-structure.mjs'
 
 const ROOT = process.cwd()
 const errors = []
@@ -60,14 +61,13 @@ for (const prefix of ['templates', 'en/templates']) {
     if (!entry.isDirectory() || NON_STANDARD_TEMPLATE_DIRS.has(entry.name)) continue
     const file = path.posix.join(prefix, entry.name, 'README.md')
     const content = fs.readFileSync(path.join(ROOT, file), 'utf-8')
-    for (let i = 1; i <= 13; i++) {
-      const re = new RegExp(`^##\\s+${i}\\.`, 'm')
-      if (!re.test(content)) {
-        errors.push(`[Template Structure] ${file} is missing section "## ${i}."`)
+    // 先剥离围栏代码块，避免示例中的 "## 7. Example" 误满足结构检查
+    for (const section of missingTemplateSections(content)) {
+      if (section <= 13) {
+        errors.push(`[Template Structure] ${file} is missing section "## ${section}."`)
+      } else {
+        errors.push(`[Template Structure] ${file} is missing section 14 (Reference Prototypes)`)
       }
-    }
-    if (!/^##\s+(?:14\.\s*)?(?:参考原型|Reference)/im.test(content)) {
-      errors.push(`[Template Structure] ${file} is missing section 14 (Reference Prototypes)`)
     }
   }
 }
