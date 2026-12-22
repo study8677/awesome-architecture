@@ -21,6 +21,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Check bilingual & structural consistency
         run: pnpm docs:check
+      - name: Run reader regression tests
+        run: node --test scripts/*.test.mjs
       - name: Build (with strict dead-link check)
         run: pnpm docs:build
         env:
