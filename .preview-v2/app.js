@@ -184,7 +184,8 @@ function render(){
 }
 document.addEventListener('click',e=>{
  const el=e.target.closest('button,a')
- if(e.target===dialog||el?.tagName==='A')dialog.close()
+ const modified=e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||(typeof e.button==='number'&&e.button!==0)
+ if(e.target===dialog||(el?.tagName==='A'&&!modified))dialog.close()
  if(!el)return
  const d=el.dataset
  if(d.do==='theme'){
