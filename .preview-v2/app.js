@@ -121,7 +121,7 @@ function casePage(){
 function match(row,q){
  const terms=[row.name,row.desc,row.text,row.slug==='payment-system'?'重复扣款':''].filter(Boolean).join(' ').toLowerCase()
  const tokens=(row.slug||'').split('-')
- return q.toLowerCase().trim().split(/\s+/).every(k=>terms.includes(k)||tokens.some(t=>t.startsWith(k))||row.slug===k)
+ return q.toLowerCase().trim().split(/\s+/).every(k=>terms.includes(k)||tokens.some(t=>t.startsWith(k))||(row.slug||'').startsWith(k))
 }
 function filterTemplates(){
  const q=$('#filter').value.trim(),cat=$('.tabs [aria-pressed=true]').dataset.cat
