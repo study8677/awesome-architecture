@@ -1,5 +1,8 @@
 /* Reading view shares the prototype palette and top navigation. */
 .reading{--head:75px}
+body:not(.reading) .readerSkip{display:none}
+.readerSkip{position:fixed;top:12px;left:12px;z-index:8;padding:10px 16px;background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:8px;font-weight:650}
+.readerSkip:not(:focus){clip-path:inset(50%)}
 .reading header{position:sticky;top:0;z-index:6}
 .readProgress{position:fixed;height:2px;top:calc(var(--head) - 2px);left:0;z-index:7;background:var(--bright)}
 .reader{width:89%;max-width:1216px;margin:auto;display:grid;grid-template-columns:216px minmax(0,1fr) 186px;gap:clamp(28px,3.4vw,52px);align-items:start;padding:0 0 80px}
@@ -24,7 +27,7 @@
 .byline{gap:14px;margin:36px 0 14px;color:var(--dim);font-size:13px;flex-wrap:wrap}
 .byline b{font-weight:610;color:var(--green);background:var(--wash);padding:5px 10px;border-radius:6px}
 .byline span{gap:6px}.labLink{margin-left:auto;font-weight:600;color:var(--green)}
-.reader h1{font-size:clamp(30px,2.6vw,39px);letter-spacing:-.035em;line-height:1.4;margin:0 0 24px}
+.reader h1{scroll-margin-top:calc(var(--head) + 22px);font-size:clamp(30px,2.6vw,39px);letter-spacing:-.035em;line-height:1.4;margin:0 0 24px}
 .story{font-size:16.5px;line-height:1.95;color:color-mix(in srgb,var(--text) 86%,var(--muted));word-break:break-word}
 .story :is(h2,h3,h4,h5){color:var(--text);scroll-margin-top:calc(var(--head) + 22px);font-weight:665;letter-spacing:-.025em;line-height:1.55;margin:32px 0 14px}
 .story h2{font-size:23px;margin-top:38px;padding-top:28px;border-top:1px solid var(--border)}
