@@ -5,6 +5,8 @@ import { createMarkdownRenderer } from 'vitepress'
 import { missingTemplateSections } from './check-docs-structure.mjs'
 import { languageAlternates, validateAlternateLinks } from '../.vitepress/i18n.mjs'
 
+import { CATALOG_FILE, catalogSlugsFrom, checkCatalogRegistration } from './catalog-registration.mjs'
+
 const ROOT = process.cwd()
 const errors = []
 // Use VitePress's Markdown rules without initializing syntax highlighting.
@@ -211,6 +213,29 @@ const linksByPage = Object.fromEntries(
 )
 errors.push(...validateAlternateLinks(linksByPage, pageFiles))
 
+// 6. 正式模板目录与 TEMPLATE_CATALOG 注册项的一一对应检查
+// 目录与清单文件都可能不存在(本脚本的测试夹具就是只有 en/ 的最小目录),
+// 读不到按 null 传下去:有正式模板却没有清单才是错误,两边都空就无从检查。
+function readIfPresent(relative) {
+  try {
+    return fs.readFileSync(path.join(ROOT, relative), 'utf-8')
+  } catch (error) {
+    if (error.code === 'ENOENT') return null
+    throw error
+  }
+}
+const catalogSource = readIfPresent(CATALOG_FILE)
+errors.push(
+  ...checkCatalogRegistration({
+    templateDirs: fs
+      .readdirSync(path.join(ROOT, 'templates'), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name),
+    catalogSlugs: catalogSource === null ? null : catalogSlugsFrom(catalogSource),
+    exceptions: [...NON_STANDARD_TEMPLATE_DIRS],
+  }),
+)
+
 if (errors.length > 0) {
   console.error(`❌ Documentation check failed with ${errors.length} issue(s):\n`)
   for (const err of errors) {
@@ -218,5 +243,5 @@ if (errors.length > 0) {
   }
   process.exit(1)
 } else {
-  console.log('✅ Documentation check passed: 100% bilingual parity, component parity, 14-section template structure, clean locale links, and reciprocal language alternates.')
+  console.log('✅ Documentation check passed: 100% bilingual parity, component parity, 14-section template structure, catalog registration, clean locale links, and reciprocal language alternates.')
 }
