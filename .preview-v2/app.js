@@ -208,7 +208,12 @@ document.addEventListener('input',e=>{if(e.target.id==='filter')filterTemplates(
 document.addEventListener('keydown',e=>{
  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!dialog.open)search()}
  if(e.key==='Enter'&&e.target.id==='query')$('.results a')?.click()
- if(e.key==='Escape'){$('nav').classList.remove('show');$('.mobile').setAttribute('aria-expanded','false')}
+ if(e.key==='Escape'&&!dialog.open&&$('nav').classList.contains('show')){
+  const toggle=$('.mobile')
+  $('nav').classList.remove('show')
+  toggle.setAttribute('aria-expanded','false')
+  toggle.focus()
+ }
 })
 ;(function restoreGiscusAuthReturn(){
  try{
