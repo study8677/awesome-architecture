@@ -25,8 +25,9 @@ for(const {link} of docs){
    answer:Number(props.match(/:answer="(\d+)"/)?.[1]),why:props.match(/explanation="([^"]*)"/)?.[1]||''
  }))
  if(tests.length!==(body.match(/class="quiz"/g)||[]).length||tests.some(t=>!Number.isInteger(t.answer)))throw Error('Quiz mismatch '+link)
- const verdict=source.match(/<DecisionCard\b[\s\S]*?verdict="([^"]*)"/)?.[1]
- articles[link]={body,tests,verdict}
+ const verdicts=[...source.matchAll(/<DecisionCard\b([\s\S]*?)\/>/g)].map(([,props])=>props.match(/\bverdict="([^"]*)"/)?.[1]||'')
+ const verdict=verdicts[0]
+ articles[link]={body,tests,verdict,verdicts}
 }
 const articleIndex=JSON.stringify(articles).replace(/</g,'\\u003c')
 function page(standalone=false,metadata='',landing=''){

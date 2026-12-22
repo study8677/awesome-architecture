@@ -269,10 +269,12 @@ function fillReader(data,path,section,signal){
     answer.textContent=right?'回答正确。'+test.why:'再想想，试试其他选项。'
    })
  })
- body.querySelectorAll('.dc-btn').forEach(b=>{
-  const verdict=document.createElement('p');verdict.hidden=true;verdict.textContent=data.verdict;b.after(verdict)
+ body.querySelectorAll('.dc-btn').forEach((b,i)=>{
+  const list=Array.isArray(data.verdicts)?data.verdicts:[]
+  const verdict=document.createElement('p');verdict.hidden=true;verdict.textContent=list[i]??data.verdict??'';b.after(verdict)
+  b.setAttribute('aria-expanded','false')
   b.textContent='查看取舍'
-  b.onclick=()=>{verdict.hidden=!verdict.hidden;b.setAttribute('aria-expanded',!verdict.hidden);b.textContent=verdict.hidden?'查看取舍':'收起说明'}
+  b.onclick=()=>{verdict.hidden=!verdict.hidden;b.setAttribute('aria-expanded',String(!verdict.hidden));b.textContent=verdict.hidden?'查看取舍':'收起说明'}
  })
  const rawLength=Array.from(body.querySelectorAll('.flowOriginal')).reduce((n,el)=>n+el.textContent.replace(/\s/g,'').length,0)
  const minutes=Math.max(1,Math.round((body.textContent.replace(/\s/g,'').length-rawLength)/380))
