@@ -135,3 +135,104 @@ test('TOC links keep exactly one aria-current="location" matching .here across l
   assert.match(dialog.innerHTML,/aria-current="page"/)
   assert.doesNotMatch(dialog.innerHTML,/aria-current="location"/)
 })
+
+test('viewport resize refreshes progress and active section without scrolling and cleans up on reader exit',async()=>{
+  const tops=[-900,100,420]
+  const headings=[
+    {id:'sec-1',textContent:'一、概述',getBoundingClientRect:()=>({top:tops[0]})},
+    {id:'sec-2',textContent:'二、架构',getBoundingClientRect:()=>({top:tops[1]})},
+    {id:'sec-3',textContent:'三、演进',getBoundingClientRect:()=>({top:tops[2]})}
+  ]
+  const links=[]
+  const toc={
+    children:links,
+    append:el=>links.push(el),
+    get outerHTML(){return `<div class="toc">${links.map(l=>l.toHTML()).join('')}</div>`}
+  }
+  const bar={style:{width:''}}
+  const winTarget=new EventTarget()
+  const registered=[]
+  const win={
+    addEventListener:(type,handler,options)=>{
+      registered.push({type,options})
+      winTarget.addEventListener(type,handler,options)
+    },
+    dispatchEvent:event=>winTarget.dispatchEvent(event),
+    scrollTo:()=>{}
+  }
+  const demo={link:'/templates/demo',name:'Demo',cat:'demo'}
+  const context=vm.createContext({
+    $:selector=>selector==='.toc'?toc:selector==='.readProgress'?bar:stub,
+    $$:selector=>selector==='.story h2'?headings:[],
+    icon:()=>'',
+    dialog:stub,
+    window:win,
+    localStorage:stub,
+    sessionStorage:stub,
+    URL,
+    AbortController,
+    scrollY:1200,
+    innerHeight:500,
+    contentDB:{'/templates/demo':{body:''}},
+    siteRoot:new URL('https://example.test/'),
+    lessons:[],groups:[],subjects:[],cases:[],scenes:[],glyphs:[],templates:[demo],
+    categories:{all:'all',demo:'demo'},catalog:{topics:[],supplements:[]},page:'',
+    frame:()=>{},doc:link=>link,original:link=>'https://example.test'+link,sceneUrl:()=>'',
+    document:{
+      title:'',
+      body:{classList:stub},
+      querySelector:()=>stub,
+      createElement:tag=>tag==='a'?createLink():stub,
+      documentElement:{scrollHeight:2000,dataset:{}},
+      head:stub,
+      getElementById:()=>null,
+      addEventListener:()=>{}
+    },
+    location:{hash:''},
+    history:{replaceState:()=>{}}
+  })
+  vm.runInContext(source,context)
+  assert.equal(context.openReader('templates','demo',''),true)
+  await new Promise(resolve=>setImmediate(resolve))
+
+  const expectActive=(expectedIndex,label)=>{
+    const hereIndices=links.flatMap((l,i)=>l.classList.contains('here')?[i]:[])
+    const currentIndices=links.flatMap((l,i)=>l.getAttribute('aria-current')==='location'?[i]:[])
+    assert.deepEqual(hereIndices,[expectedIndex],`${label}: .here`)
+    assert.deepEqual(currentIndices,[expectedIndex],`${label}: aria-current="location"`)
+  }
+
+  // Initial state: height 2000, scrollY 1200, viewport 500 -> 80% and second heading active
+  assert.equal(bar.style.width,'80%')
+  expectActive(1,'before resize')
+
+  // Enlarging viewport to reach the end without scrolling updates to 100% and final heading
+  context.innerHeight=800
+  win.dispatchEvent(new Event('resize'))
+  assert.equal(bar.style.width,'100%')
+  expectActive(2,'enlarged to end')
+
+  // Shrinking viewport away from the end without scrolling restores 80% and second heading
+  context.innerHeight=500
+  win.dispatchEvent(new Event('resize'))
+  assert.equal(bar.style.width,'80%')
+  expectActive(1,'shrunk away from end')
+
+  // Verify both scroll and resize listeners are passive and bound to the session AbortSignal
+  const resizeReg=registered.find(r=>r.type==='resize')
+  const scrollReg=registered.find(r=>r.type==='scroll')
+  assert.ok(resizeReg&&resizeReg.options?.passive===true&&resizeReg.options?.signal)
+  assert.ok(scrollReg&&scrollReg.options?.passive===true&&scrollReg.options?.signal)
+  assert.equal(resizeReg.options.signal.aborted,false)
+
+  // Leaving the reader aborts the session signal and stops resize/scroll updates
+  context.resetReader()
+  assert.equal(resizeReg.options.signal.aborted,true)
+  context.innerHeight=800
+  win.dispatchEvent(new Event('resize'))
+  assert.equal(bar.style.width,'80%')
+  expectActive(1,'after leaving reader on resize')
+  win.dispatchEvent(new Event('scroll'))
+  assert.equal(bar.style.width,'80%')
+  expectActive(1,'after leaving reader on scroll')
+})
