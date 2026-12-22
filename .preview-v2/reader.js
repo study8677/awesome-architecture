@@ -233,18 +233,31 @@ function fillReader(data,path,section,signal){
   const shell=document.createElement('div');shell.className='tableScroll'
   t.replaceWith(shell);shell.append(t)
  })
- body.querySelectorAll('button.copy').forEach(btn=>{
-   btn.innerHTML=icon('clipboard-list',16);btn.title='复制代码'
+ const copyButtons=body.querySelectorAll('button.copy')
+ if(copyButtons.length){
+  const copyStatus=document.createElement('span')
+  copyStatus.className='srOnly'
+  copyStatus.setAttribute('role','status')
+  copyStatus.setAttribute('aria-live','polite')
+  copyStatus.setAttribute('aria-atomic','true')
+  body.append(copyStatus)
+  let statusAttempt=0
+  copyButtons.forEach(btn=>{
+   btn.innerHTML=icon('clipboard-list',16);btn.title='复制代码';btn.setAttribute('aria-label','复制代码')
    let resetTimer,attempt=0
    btn.onclick=async()=>{
     clearTimeout(resetTimer)
-    const current=++attempt
-    try{await navigator.clipboard.writeText(btn.parentNode.querySelector('pre').textContent);if(current!==attempt)return;btn.innerHTML=icon('check',16)}
-    catch{if(current!==attempt)return;btn.textContent='请手动复制'}
+    const current=++attempt,currentStatus=++statusAttempt
+    try{await navigator.clipboard.writeText(btn.parentNode.querySelector('pre').textContent);if(current!==attempt)return;btn.innerHTML=icon('check',16);if(currentStatus===statusAttempt)copyStatus.textContent='已复制代码'}
+    catch{if(current!==attempt)return;btn.textContent='请手动复制';if(currentStatus===statusAttempt)copyStatus.textContent='复制失败，请手动复制'}
     clearTimeout(resetTimer)
-    resetTimer=setTimeout(()=>btn.innerHTML=icon('clipboard-list',16),1800)
+    resetTimer=setTimeout(()=>{
+     btn.innerHTML=icon('clipboard-list',16)
+     if(currentStatus===statusAttempt)copyStatus.textContent=''
+    },1800)
    }
- })
+  })
+ }
  body.querySelectorAll('.quiz').forEach((quiz,i)=>{
    const opts=[...quiz.querySelectorAll('button.quiz-opt')],test=data.tests[i]
    const answer=document.createElement('div');answer.setAttribute('role','status')
