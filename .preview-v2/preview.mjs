@@ -34,7 +34,7 @@ function page(standalone=false,metadata='',landing=''){
 return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Awesome Architecture</title>${metadata}
 <style>${read('style.css')}
 ${read('reader.css')}
-${read('../.vitepress/flows/diagrams.css')}</style></head><body><header></header><main>${landing}</main><footer></footer><dialog aria-label="内容搜索"></dialog>
+${read('../.vitepress/flows/diagrams.css')}</style></head><body><a class="readerSkip" href="#reader-title">跳转到正文</a><header></header><main>${landing}</main><footer></footer><dialog aria-label="内容搜索"></dialog>
 <script>const contentDB=${standalone?articleIndex:'null'};const catalog=${JSON.stringify(catalog).replace(/</g,'\\u003c')},icons=${read('../.vitepress/flows/icons.json')};\n${read('scenarios.js')}\n${read('reader.js')}
 ${read('app.js')}
 ;(${installDiagrams.toString()})();</script></body></html>`

@@ -130,6 +130,14 @@ function englishHref(path=activeReaderPath){
  const section=clean.split('/')[0]
  return ['tutorial','templates','cases'].includes(section)?original('/en/'+clean):original('/en/')
 }
+function resetReaderTabOrder(){
+ // The browser can retain a sequential focus origin after replacing or
+ // scrolling the document, bypassing the first link.
+ const body=$('body')
+ body.setAttribute('tabindex','-1')
+ body.focus({preventScroll:true})
+ body.removeAttribute('tabindex')
+}
 function resetReader(){
  readingSession?.abort()
  readingSession=null
@@ -161,6 +169,7 @@ function openReader(type,slug,section){
  page=route
  const active=list[index],title=readerLabel(active),group=parts.find(p=>p[1].includes(active))[0]
  const session=readingSession=new AbortController()
+ let skipped=false
  activeReaderPath=active.en===false?null:active.link
  document.body.classList.add('reading')
  frame()
@@ -181,13 +190,22 @@ function openReader(type,slug,section){
  <a class="source" target="_blank" rel="noopener" href="${original(active.link)}">原版页面 ${icon('arrow-up-right',14)}</a></div>
  <div class="readTools"><button data-reader="shelf">${icon('library-big',16)} 同类文章</button><button data-reader="outline">${icon('list-ordered',16)} 本页目录</button></div>
  <div class="byline"><b>${meta}</b><span id="estimate"></span>${intro}</div>
- <h1 tabindex="-1">${title}</h1>
+ <h1 id="reader-title" tabindex="-1">${title}</h1>
  <div class="story" aria-busy="true">正在载入正文…</div>
  <div class="adjacent">${step(list[index-1],'上一篇')}${step(list[index+1],'下一篇')}</div>
  ${commentsMarkup(true)}
  </article>
  <aside class="outline"><div class="outlineTitle">${icon('list-ordered',16)}本页目录</div><div class="toc"></div>
  <button data-reader="top">${icon('arrow-left',15)}回到顶部</button></aside>`
+ // The hash identifies the document; focus the heading without replacing that route.
+ $('.readerSkip')?.addEventListener('click',e=>{
+  e.preventDefault()
+  skipped=true
+  const heading=$('article h1')
+  heading.focus({preventScroll:true})
+  heading.scrollIntoView({block:'start'})
+ },{signal:session.signal})
+ resetReaderTabOrder()
  window.scrollTo(0,0)
  const currentLink=$('.shelf [aria-current]')
  if(currentLink.offsetTop>window.innerHeight*.6) $('.shelf').scrollTop=currentLink.offsetTop-170
@@ -199,7 +217,7 @@ function openReader(type,slug,section){
  })
  source.then(data=>{
   if(session.signal.aborted)return
-  fillReader(data,path,section,session.signal)
+  fillReader(data,path,skipped?'':section,session.signal)
  }).catch(err=>{
   if(session.signal.aborted)return
   console.error(err)
@@ -358,7 +376,11 @@ function fillReader(data,path,section,signal){
  },{signal})
  window.addEventListener('scroll',update,{passive:true,signal})
  window.addEventListener('resize',update,{passive:true,signal})
- if(section)move(decodeURIComponent(section))
+ if(section){
+  move(decodeURIComponent(section))
+  // Don't steal focus if someone has already started navigating the new page.
+  if(document.body&&document.activeElement===document.body)resetReaderTabOrder()
+ }
  mountComments(path,{withAnnotations:true})
  update()
 }
