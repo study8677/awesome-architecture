@@ -311,9 +311,15 @@ function fillReader(data,path,section,signal){
   })
   bar.style.width=Math.min(100,100*scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight))+'%'
  }
- function move(id){
+ function move(id,focusHeading=false){
   const h=document.getElementById(id)
-  if(h)h.scrollIntoView({block:'start'})
+  if(!h)return
+  h.scrollIntoView({block:'start'})
+  if(focusHeading){
+   // Start the next keyboard navigation from the heading, without a new tab stop.
+   if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1')
+   h.focus({preventScroll:true})
+  }
  }
  document.addEventListener('click',e=>{
   const el=e.target.closest('[data-reader],[data-jump]')
@@ -324,7 +330,7 @@ function fillReader(data,path,section,signal){
   if(jump){
    dialog.close()
    history.replaceState(null,'',readerLink(path)+'/'+encodeURIComponent(jump))
-   move(jump)
+   move(jump,e.detail===0&&Boolean(el.closest('.toc')))
   }else if(reader==='diagrams'){
    dialog.classList.remove('sheet')
    dialog.setAttribute('aria-label','本页图解')
