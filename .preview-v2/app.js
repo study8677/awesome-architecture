@@ -11,7 +11,8 @@ const featured=[0,17,4,7,18,9]
 const subjects=['架构思维入门','分布式系统','系统设计实战','AI 协同开发','技术栈选型','AI 原生组织']
 const categories={all:'全部',common:'经典系统',ai:'AI 原生',agent:'编码与 Agent',prompt:'系统提示词',industrial:'工业与嵌入式'}
 const brand=`<a href="#home" class="brand"><b>${icon('layers',24)}</b>Awesome Architecture</a>`
-let page,scene=0,stage=1,focus='queue',paused=matchMedia('(prefers-reduced-motion: reduce)').matches,choice=-1
+const motion=matchMedia('(prefers-reduced-motion: reduce)')
+let page,scene=0,stage=1,focus='queue',paused=motion.matches,choice=-1
 const current=()=>scenes[scene].stages[stage]
 const sceneUrl=(id=scene,s=stage,n=focus)=>'#case/'+id+'/'+s+'/'+n
 const openDoc=(path,title)=>`<a class="inline" href="${doc(path)}">${title}${icon('arrow-up-right',16)}</a>`
@@ -102,6 +103,11 @@ function draw(){
  return `<path d="${path}" fill="none" stroke="var(--line)" stroke-width="1.6" marker-end="url(#arr)"/>`+(paused?'':`<circle r="3" fill="var(--green)"><animateMotion dur="${1.7+idx*.17}s" begin="-${idx+.7}s" repeatCount="indefinite" path="${path}"/></circle>`)
  }).join('')
 }
+function syncPause(el=$('[data-do="pause"]')){
+ if(!el)return
+ el.innerHTML=icon(paused?'play':'pause',15)
+ el.setAttribute('aria-label',(paused?'播放':'暂停')+'数据流')
+}
 function casePage(){
  const s=scenes[scene]
  return `<div class="crumb"><a href="#home">首页</a>${icon('chevron-right',14)}<a href="#cases">实战案例</a>${icon('chevron-right',14)}${s.name}</div><div class="sectionTitle"><h2>${s.question}</h2>${openDoc(cases[scene].link,'阅读案例原文')}</div>
@@ -191,9 +197,7 @@ document.addEventListener('click',e=>{
  if(d.do==='search')search()
  if(d.do==='close')dialog.close()
  if(d.do==='menu')el.setAttribute('aria-expanded',$('nav').classList.toggle('show'))
- if(d.do==='pause'){
-  paused=!paused;draw();el.innerHTML=icon(paused?'play':'pause',15);el.setAttribute('aria-label',(paused?'播放':'暂停')+'数据流')
- }
+ if(d.do==='pause'){paused=!paused;draw();syncPause(el)}
  if(d.stage!==undefined){stage=+d.stage;focus=current().focus;board();$('[data-stage="'+stage+'"]').focus({preventScroll:true})}
  if(d.node){focus=d.node;showNode();if(matchMedia('(max-width:780px)').matches)nodeSheet()}
  if(d.cat){$$('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',b===el));$('#filter').value='';filterTemplates()}
@@ -227,5 +231,6 @@ document.addEventListener('keydown',e=>{
   history.replaceState(null,'',u.pathname+u.search+u.hash)
  }catch{}
 })()
+motion.addEventListener('change',e=>{if(e.matches&&!paused){paused=true;draw();syncPause()}})
 window.addEventListener('hashchange',render)
 render()
