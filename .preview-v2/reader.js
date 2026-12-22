@@ -181,7 +181,7 @@ function openReader(type,slug,section){
  <a class="source" target="_blank" rel="noopener" href="${original(active.link)}">原版页面 ${icon('arrow-up-right',14)}</a></div>
  <div class="readTools"><button data-reader="shelf">${icon('library-big',16)} 同类文章</button><button data-reader="outline">${icon('list-ordered',16)} 本页目录</button></div>
  <div class="byline"><b>${meta}</b><span id="estimate"></span>${intro}</div>
- <h1>${title}</h1>
+ <h1 tabindex="-1">${title}</h1>
  <div class="story" aria-busy="true">正在载入正文…</div>
  <div class="adjacent">${step(list[index-1],'上一篇')}${step(list[index+1],'下一篇')}</div>
  ${commentsMarkup(true)}
@@ -340,6 +340,7 @@ function fillReader(data,path,section,signal){
   }else if(reader==='top'){
    history.replaceState(null,'',readerLink(path))
    window.scrollTo(0,0)
+   $('article h1')?.focus({preventScroll:true})
   }else{
    const label=reader==='shelf'?'同类文章':'本页目录'
    dialog.classList.add('sheet');dialog.setAttribute('aria-label',label)
