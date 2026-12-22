@@ -133,7 +133,11 @@ function library(){
  <div class="tabs">${Object.entries(categories).map(([k,t])=>`<button data-cat="${k}" aria-pressed="${k==='all'}">${t}</button>`).join('')}<span id="count" role="status" aria-live="polite" aria-atomic="true"></span></div><div class="grid" id="matches"></div>`
 }
 function learn(group){
- return `<h1 class="title">学习路线</h1><div class="lessons">${groups.map((g,i)=>`<details ${i===group?'open':''}><summary><span class="num">0${i+1}</span>${subjects[i]}<small>${g.length} 章</small>${icon('chevron-down')}</summary>${g.map(l=>openDoc(l.link,l.text)).join('')}</details>`).join('')}</div>${commentsMarkup(true)}`
+ return `<h1 class="title">学习路线</h1><div class="lessons">${groups.map((g,i)=>`<details ${i===group?'open':''}><summary><span class="num">0${i+1}</span>${subjects[i]}<small>${g.length} 章</small>${icon('chevron-down')}</summary>${g.map(l=>openDoc(l.link,l.text)).join('')}</details>`).join('')}${topicGroup(group===groups.length)}</div>${commentsMarkup(true)}`
+}
+function topicGroup(open){
+ const topics=catalog.topics
+ return topics.length?`<details ${open?'open':''}><summary><span class="num">T</span>专题<small>${topics.length} 篇</small>${icon('chevron-down')}</summary>${topics.map(t=>openDoc(t.link,t.text)).join('')}</details>`:''
 }
 const dialog=$('dialog')
 function nodeSheet(){
