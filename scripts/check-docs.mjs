@@ -73,42 +73,89 @@ for (const prefix of ['templates', 'en/templates']) {
 }
 
 // 4. 英文站跨语言内链与 GitHub 硬编码中文源码链接检查
+function checkEnLink(file, rawLink) {
+  if (!rawLink || rawLink.startsWith('#') || rawLink.startsWith('mailto:')) return
+  if (rawLink.startsWith('http://') || rawLink.startsWith('https://')) {
+    if (
+      rawLink.includes('github.com/study8677/awesome-architecture/blob/main/') ||
+      rawLink.includes('github.com/study8677/awesome-architecture/tree/main/')
+    ) {
+      if (!rawLink.endsWith('templates/_TEMPLATE.md') && !rawLink.endsWith('/README.md')) {
+        errors.push(`[EN Hardcoded GitHub Link] ${file} -> ${rawLink}`)
+      } else if (
+        rawLink.includes('/tutorial/') ||
+        (rawLink.includes('/templates/') && !rawLink.endsWith('templates/_TEMPLATE.md')) ||
+        rawLink.includes('/cases/')
+      ) {
+        errors.push(`[EN Hardcoded GitHub Link] ${file} -> ${rawLink}`)
+      }
+    }
+    return
+  }
+  const cleanTarget = rawLink.split('#')[0]
+  if (!cleanTarget) return
+  if (cleanTarget.startsWith('/')) {
+    if (cleanTarget !== '/' && !cleanTarget.startsWith('/en/')) {
+      errors.push(`[Cross-Locale Link] ${file} points to non-EN root path: ${rawLink}`)
+    }
+  } else {
+    const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(file), cleanTarget))
+    if (resolved !== 'en' && !resolved.startsWith('en/')) {
+      errors.push(`[Cross-Locale Link] ${file} points outside en/: ${rawLink} (${resolved})`)
+    }
+  }
+}
+
+// 去掉围栏代码块和行内代码,示例里的链接语法不算真正的链接
+function stripCode(content) {
+  const out = []
+  let fence = null
+  for (const line of content.split('\n')) {
+    const m = line.match(/^ {0,3}(`{3,}|~{3,})/)
+    if (fence) {
+      if (m && m[1][0] === fence[0] && m[1].length >= fence.length && /^ {0,3}[`~]+\s*$/.test(line)) fence = null
+      out.push('')
+    } else if (m) {
+      fence = m[1]
+      out.push('')
+    } else {
+      out.push(line.replace(/`[^`\n]*`/g, ''))
+    }
+  }
+  return out.join('\n')
+}
+
+// CommonMark 引用式链接标签:不区分大小写,连续空白视为一个空格
+const normalizeLabel = (label) => label.trim().replace(/\s+/g, ' ').toLowerCase()
+
 const enAllFiles = walkMd('en')
 const linkRe = /\]\(([^)]+)\)/g
+const refDefRe = /^ {0,3}\[([^\]\n]+)\]:[ \t]*(?:\n[ \t]*)?<?([^\s>]+)>?/gm
+const fullRefRe = /\[[^\]\n]*\]\[([^\]\n]*)\]/g
+const shortcutRefRe = /\[([^\]\n]+)\](?![[(:])/g
 for (const file of enAllFiles) {
   const content = fs.readFileSync(path.join(ROOT, file), 'utf-8')
   for (const match of content.matchAll(linkRe)) {
-    const rawLink = match[1].trim()
-    if (!rawLink || rawLink.startsWith('#') || rawLink.startsWith('mailto:')) continue
-    if (rawLink.startsWith('http://') || rawLink.startsWith('https://')) {
-      if (
-        rawLink.includes('github.com/study8677/awesome-architecture/blob/main/') ||
-        rawLink.includes('github.com/study8677/awesome-architecture/tree/main/')
-      ) {
-        if (!rawLink.endsWith('templates/_TEMPLATE.md') && !rawLink.endsWith('/README.md')) {
-          errors.push(`[EN Hardcoded GitHub Link] ${file} -> ${rawLink}`)
-        } else if (
-          rawLink.includes('/tutorial/') ||
-          (rawLink.includes('/templates/') && !rawLink.endsWith('templates/_TEMPLATE.md')) ||
-          rawLink.includes('/cases/')
-        ) {
-          errors.push(`[EN Hardcoded GitHub Link] ${file} -> ${rawLink}`)
-        }
-      }
-      continue
-    }
-    const cleanTarget = rawLink.split('#')[0]
-    if (!cleanTarget) continue
-    if (cleanTarget.startsWith('/')) {
-      if (cleanTarget !== '/' && !cleanTarget.startsWith('/en/')) {
-        errors.push(`[Cross-Locale Link] ${file} points to non-EN root path: ${rawLink}`)
-      }
-    } else {
-      const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(file), cleanTarget))
-      if (resolved !== 'en' && !resolved.startsWith('en/')) {
-        errors.push(`[Cross-Locale Link] ${file} points outside en/: ${rawLink} (${resolved})`)
-      }
-    }
+    checkEnLink(file, match[1].trim())
+  }
+
+  // 引用式链接 [text][label] / [label][] / [label]:只检查真正被用到的定义
+  const prose = stripCode(content)
+  const definitions = new Map()
+  for (const match of prose.matchAll(refDefRe)) {
+    const label = normalizeLabel(match[1])
+    if (label && !definitions.has(label)) definitions.set(label, match[2])
+  }
+  if (definitions.size === 0) continue
+  const used = new Set()
+  for (const match of prose.matchAll(fullRefRe)) {
+    // [label][] 的标签就是前面的文字
+    const label = match[1].trim() ? match[1] : match[0].slice(1, match[0].indexOf(']'))
+    used.add(normalizeLabel(label))
+  }
+  for (const match of prose.matchAll(shortcutRefRe)) used.add(normalizeLabel(match[1]))
+  for (const [label, target] of definitions) {
+    if (used.has(label)) checkEnLink(file, target)
   }
 }
 
