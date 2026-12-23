@@ -42,6 +42,8 @@ function setCanonicalMetadata(path){
  return href
 }
 function isAnnotationsEnabled(){
+ // A loaded script counts too: when storage refuses the write, annotations stay on until the page is reloaded.
+ if(hypothesisBoundUrl)return true
  try{return localStorage.getItem(ANNOTATION_STORAGE_KEY)==='1'}catch{return false}
 }
 function loadHypothesis(targetUrl){
