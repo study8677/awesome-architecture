@@ -158,7 +158,7 @@ function search(){
 }
 function results(){
  const q=$('#query').value.trim()
- const pool=q?[...templates,...cases,...lessons,...catalog.topics,...catalog.supplements]:[cases[0],lessons[0],...featured.map(i=>templates[i])]
+ const pool=q?[...templates,...cases,...lessons,...catalog.topics,...catalog.supplements,...catalog.references]:[cases[0],lessons[0],...featured.map(i=>templates[i])]
  $('.results').innerHTML=pool.filter(t=>match(t,q)).map(t=>{
  const i=cases.indexOf(t),lab=i>=0&&i<3
  return `<a href="${lab?sceneUrl(i,1,''):doc(t.link)}"><small>${t.slug?'模板':i>=0?'案例':'教程'}</small>${t.name||t.text}${icon(lab?'arrow-right':'arrow-up-right',16)}</a>`
