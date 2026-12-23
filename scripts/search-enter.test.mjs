@@ -15,7 +15,7 @@ test('Enter opens the first search result only once IME composition has ended',(
   const first={click:()=>clicks.push('first')}
   const context=vm.createContext({
     catalog:{templates:[],cases:[],groups:[]},scenes:[],icons:{},readerLink:()=>null,resetReader:()=>{},openReader:()=>true,
-    matchMedia:()=>({matches:false}),ResizeObserver:function(){return stub},localStorage:stub,sessionStorage:stub,URL,
+    matchMedia:()=>({matches:false,addEventListener(){}}),ResizeObserver:function(){return stub},localStorage:stub,sessionStorage:stub,URL,
     location:{protocol:'https:',href:'https://example.com/',hash:'#read'},history:stub,window:{addEventListener:()=>{}},
     document:{querySelector:s=>s==='.results a'?first:stub,querySelectorAll:()=>[],documentElement:{dataset:{}},
       addEventListener:(type,handler)=>handlers[type]=handler}

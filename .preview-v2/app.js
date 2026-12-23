@@ -11,15 +11,17 @@ const featured=[0,17,4,7,18,9]
 const subjects=['架构思维入门','分布式系统','系统设计实战','AI 协同开发','技术栈选型','AI 原生组织']
 const categories={all:'全部',common:'经典系统',ai:'AI 原生',agent:'编码与 Agent',prompt:'系统提示词',industrial:'工业与嵌入式'}
 const brand=`<a href="#home" class="brand"><b>${icon('layers',24)}</b>Awesome Architecture</a>`
-let page,scene=0,stage=1,focus='queue',paused=matchMedia('(prefers-reduced-motion: reduce)').matches,choice=-1
+const motion=matchMedia('(prefers-reduced-motion: reduce)')
+let page,scene=0,stage=1,focus='queue',paused=motion.matches,choice=-1
 const current=()=>scenes[scene].stages[stage]
 const sceneUrl=(id=scene,s=stage,n=focus)=>'#case/'+id+'/'+s+'/'+n
 const openDoc=(path,title)=>`<a class="inline" href="${doc(path)}">${title}${icon('arrow-up-right',16)}</a>`
 const theme=()=>document.documentElement.dataset.theme==='dark'?'sun':'moon'
+const themeLabel=()=>document.documentElement.dataset.theme==='dark'?'切换到浅色模式':'切换到深色模式'
 try{document.documentElement.dataset.theme=localStorage.getItem('aa-theme')||'light'}catch{}
 function frame(){
  $('header').innerHTML=`<div class="container bar">${brand}<nav>${[['home','首页'],['learn','学习路线'],['templates','架构模板'],['cases','实战案例']].map(([key,t])=>`<a href="#${key}" ${page===key||key==='cases'&&page==='case'?'aria-current="page"':''}>${t}</a>`).join('')}</nav>
- <div class="tools"><button class="search" data-do="search" aria-label="搜索目录">${icon('search',16)}<span>搜索内容</span><kbd>⌘ K</kbd></button><a class="tool locale" href="${original('/en/')}" aria-label="English">EN</a><button class="tool" data-do="theme" aria-label="切换深浅色">${icon(theme(),19)}</button><a class="tool git" href="${github}" aria-label="GitHub" target="_blank" rel="noopener">${icon('github',20)}</a><button class="tool mobile" data-do="menu" aria-label="导航菜单" aria-expanded="false">${icon('menu',22)}</button></div></div>`
+ <div class="tools"><button class="search" data-do="search" aria-label="搜索目录">${icon('search',16)}<span>搜索内容</span><kbd>⌘ K</kbd></button><a class="tool locale" href="${typeof englishHref==='function'?englishHref():original('/en/')}" aria-label="English">EN</a><button class="tool" data-do="theme" aria-label="${themeLabel()}" aria-pressed="${document.documentElement.dataset.theme==='dark'}">${icon(theme(),19)}</button><a class="tool git" href="${github}" aria-label="GitHub" target="_blank" rel="noopener">${icon('github',20)}</a><button class="tool mobile" data-do="menu" aria-label="导航菜单" aria-expanded="false">${icon('menu',22)}</button></div></div>`
  $('footer').innerHTML=`<div class="container bar">${brand}<div><a href="${original('/tutorial/README')}">完整文档</a><a href="https://github.com/study8677/architecture-copilot" target="_blank" rel="noopener">AI 架构副驾 ${icon('arrow-up-right',15)}</a><a href="${github}" target="_blank" rel="noopener">GitHub ${icon('arrow-up-right',15)}</a></div></div>`
 }
 function tiles(items){
@@ -102,6 +104,11 @@ function draw(){
  return `<path d="${path}" fill="none" stroke="var(--line)" stroke-width="1.6" marker-end="url(#arr)"/>`+(paused?'':`<circle r="3" fill="var(--green)"><animateMotion dur="${1.7+idx*.17}s" begin="-${idx+.7}s" repeatCount="indefinite" path="${path}"/></circle>`)
  }).join('')
 }
+function syncPause(el=$('[data-do="pause"]')){
+ if(!el)return
+ el.innerHTML=icon(paused?'play':'pause',15)
+ el.setAttribute('aria-label',(paused?'播放':'暂停')+'数据流')
+}
 function casePage(){
  const s=scenes[scene]
  return `<div class="crumb"><a href="#home">首页</a>${icon('chevron-right',14)}<a href="#cases">实战案例</a>${icon('chevron-right',14)}${s.name}</div><div class="sectionTitle"><h2>${s.question}</h2>${openDoc(cases[scene].link,'阅读案例原文')}</div>
@@ -114,7 +121,7 @@ function casePage(){
 function match(row,q){
  const terms=[row.name,row.desc,row.text,row.slug==='payment-system'?'重复扣款':''].filter(Boolean).join(' ').toLowerCase()
  const tokens=(row.slug||'').split('-')
- return q.toLowerCase().trim().split(/\s+/).every(k=>terms.includes(k)||tokens.some(t=>t.startsWith(k))||row.slug===k)
+ return q.toLowerCase().trim().split(/\s+/).every(k=>terms.includes(k)||tokens.some(t=>t.startsWith(k))||(row.slug||'').startsWith(k))
 }
 function filterTemplates(){
  const q=$('#filter').value.trim(),cat=$('.tabs [aria-pressed=true]').dataset.cat
@@ -127,7 +134,11 @@ function library(){
  <div class="tabs">${Object.entries(categories).map(([k,t])=>`<button data-cat="${k}" aria-pressed="${k==='all'}">${t}</button>`).join('')}<span id="count" role="status" aria-live="polite" aria-atomic="true"></span></div><div class="grid" id="matches"></div>`
 }
 function learn(group){
- return `<h1 class="title">学习路线</h1><div class="lessons">${groups.map((g,i)=>`<details ${i===group?'open':''}><summary><span class="num">0${i+1}</span>${subjects[i]}<small>${g.length} 章</small>${icon('chevron-down')}</summary>${g.map(l=>openDoc(l.link,l.text)).join('')}</details>`).join('')}</div>${commentsMarkup(true)}`
+ return `<h1 class="title">学习路线</h1><div class="lessons">${groups.map((g,i)=>`<details ${i===group?'open':''}><summary><span class="num">0${i+1}</span>${subjects[i]}<small>${g.length} 章</small>${icon('chevron-down')}</summary>${g.map(l=>openDoc(l.link,l.text)).join('')}</details>`).join('')}${topicGroup(group===groups.length)}</div>${commentsMarkup(true)}`
+}
+function topicGroup(open){
+ const topics=catalog.topics
+ return topics.length?`<details ${open?'open':''}><summary><span class="num">T</span>专题<small>${topics.length} 篇</small>${icon('chevron-down')}</summary>${topics.map(t=>openDoc(t.link,t.text)).join('')}</details>`:''
 }
 const dialog=$('dialog')
 function nodeSheet(){
@@ -156,6 +167,7 @@ function results(){
 const observer=new ResizeObserver(draw)
 function render(){
  observer.disconnect();dialog.close()
+ $('dialog.flowViewer[open]')?.close()
  resetReader()
  const [route,id,s,k]=location.hash.slice(1).split('/')
  if(route==='read' && openReader(id,s,k))return
@@ -185,15 +197,19 @@ document.addEventListener('click',e=>{
   document.documentElement.dataset.theme=theme()==='moon'?'dark':'light'
   try{localStorage.setItem('aa-theme',document.documentElement.dataset.theme)}catch{}
   el.innerHTML=icon(theme(),19)
+  el.setAttribute('aria-label',themeLabel())
+  el.setAttribute('aria-pressed',String(document.documentElement.dataset.theme==='dark'))
   syncCommentsTheme()
  }
  if(d.do==='annotate')toggleAnnotations(d.canonical)
  if(d.do==='search')search()
  if(d.do==='close')dialog.close()
- if(d.do==='menu')el.setAttribute('aria-expanded',$('nav').classList.toggle('show'))
- if(d.do==='pause'){
-  paused=!paused;draw();el.innerHTML=icon(paused?'play':'pause',15);el.setAttribute('aria-label',(paused?'播放':'暂停')+'数据流')
+ if(d.do==='menu'){
+  const open=$('nav').classList.toggle('show')
+  el.setAttribute('aria-expanded',open)
+  if(open)$('nav a').focus()
  }
+ if(d.do==='pause'){paused=!paused;draw();syncPause(el)}
  if(d.stage!==undefined){stage=+d.stage;focus=current().focus;board();$('[data-stage="'+stage+'"]').focus({preventScroll:true})}
  if(d.node){focus=d.node;showNode();if(matchMedia('(max-width:780px)').matches)nodeSheet()}
  if(d.cat){$$('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',b===el));$('#filter').value='';filterTemplates()}
@@ -202,14 +218,25 @@ document.addEventListener('click',e=>{
   $$('[data-option]').forEach(b=>b.setAttribute('aria-pressed',b===el))
   $('#answer').innerHTML=`<b>${choice===s.best?'案例采用了这个方案':'这个方案的风险'}</b>${s.options[choice][1]}`
  }
- if(el.closest('nav')){$('nav').classList.remove('show');$('.mobile').setAttribute('aria-expanded','false')}
+ if(el.closest('nav')){
+  const nav=$('nav'),toggle=$('.mobile')
+  const sameRoute=nav.classList.contains('show')&&matchMedia('(max-width:780px)').matches&&el.href===location.href
+  nav.classList.remove('show')
+  toggle.setAttribute('aria-expanded','false')
+  if(sameRoute)toggle.focus()
+ }
 })
 document.addEventListener('input',e=>{if(e.target.id==='filter')filterTemplates();if(e.target.id==='query')results()})
 document.addEventListener('keydown',e=>{
- if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!dialog.open)search()}
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!dialog.open&&!$('dialog.flowViewer[open]'))search()}
  // Enter that confirms IME text (Safari reports keyCode 229) is not a search.
  if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&e.target.id==='query')$('.results a')?.click()
- if(e.key==='Escape'){$('nav').classList.remove('show');$('.mobile').setAttribute('aria-expanded','false')}
+ if(e.key==='Escape'&&!dialog.open&&$('nav').classList.contains('show')){
+  const toggle=$('.mobile')
+  $('nav').classList.remove('show')
+  toggle.setAttribute('aria-expanded','false')
+  toggle.focus()
+ }
 })
 ;(function restoreGiscusAuthReturn(){
  try{
@@ -223,5 +250,6 @@ document.addEventListener('keydown',e=>{
   history.replaceState(null,'',u.pathname+u.search+u.hash)
  }catch{}
 })()
+motion.addEventListener('change',e=>{if(e.matches&&!paused){paused=true;draw();syncPause()}})
 window.addEventListener('hashchange',render)
 render()

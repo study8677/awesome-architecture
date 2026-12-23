@@ -91,7 +91,7 @@ footer{border-top:1px solid var(--border)}footer .bar{justify-content:space-betw
 .options button:hover,.options button[aria-pressed=true]{border-color:var(--green);background:var(--wash)}
 #answer:not(:empty){margin-top:20px;display:grid;gap:2px;background:var(--sub);color:var(--muted);font-size:15px;padding:16px;border-radius:10px}#answer b{color:var(--text)}.next{margin:24px 0;flex-wrap:wrap}
 .field{padding:0 16px;border:1px solid var(--border);border-radius:12px;gap:12px;color:var(--muted);background:var(--panel)}
-input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--text);background:none;border:0;height:54px}input:focus-visible{outline:none}
+input{flex:1;min-width:0;font:inherit;font-size:16px;color:var(--text);background:none;border:0;height:54px}input:focus-visible{outline:none}.field:has(input:focus-visible){outline:3px solid var(--bright);outline-offset:3px}
 .tabs{margin:24px 0;gap:6px;flex-wrap:wrap}.tabs button{padding:9px 15px;font-size:14px;border-radius:9px;color:var(--muted)}.tabs button[aria-pressed=true],.tabs button:hover{background:var(--wash);color:var(--deep)}
 #count{margin-left:auto}.lessons{display:grid;gap:12px}
 summary{padding:22px;gap:18px;font-size:17px;font-weight:600;cursor:pointer}summary small{margin-left:auto}summary::-webkit-details-marker{display:none}

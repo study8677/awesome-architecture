@@ -23,10 +23,11 @@ const resultText = computed(() => {
 })
 const resetLabel = computed(() => (isEn.value ? 'Retry this question' : '重做这题'))
 
-function choose(i: number) {
+async function choose(i: number) {
   if (answered.value) return
   picked.value = i
   answered.value = true
+  await nextTick(); quizRoot.value?.querySelector<HTMLButtonElement>('.quiz-reset')?.focus()
 }
 async function reset() {
   picked.value = null

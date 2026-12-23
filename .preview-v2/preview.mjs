@@ -25,15 +25,16 @@ for(const {link} of docs){
    answer:Number(props.match(/:answer="(\d+)"/)?.[1]),why:props.match(/explanation="([^"]*)"/)?.[1]||''
  }))
  if(tests.length!==(body.match(/class="quiz"/g)||[]).length||tests.some(t=>!Number.isInteger(t.answer)))throw Error('Quiz mismatch '+link)
- const verdict=source.match(/<DecisionCard\b[\s\S]*?verdict="([^"]*)"/)?.[1]
- articles[link]={body,tests,verdict}
+ const verdicts=[...source.matchAll(/<DecisionCard\b([\s\S]*?)\/>/g)].map(([,props])=>props.match(/\bverdict="([^"]*)"/)?.[1]||'')
+ const verdict=verdicts[0]
+ articles[link]={body,tests,verdict,verdicts}
 }
 const articleIndex=JSON.stringify(articles).replace(/</g,'\\u003c')
 function page(standalone=false,metadata='',landing=''){
 return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Awesome Architecture</title>${metadata}
 <style>${read('style.css')}
 ${read('reader.css')}
-${read('../.vitepress/flows/diagrams.css')}</style></head><body><header></header><main>${landing}</main><footer></footer><dialog aria-label="内容搜索"></dialog>
+${read('../.vitepress/flows/diagrams.css')}</style></head><body><a class="readerSkip" href="#reader-title">跳转到正文</a><header></header><main>${landing}</main><footer></footer><dialog aria-label="内容搜索"></dialog>
 <script>const contentDB=${standalone?articleIndex:'null'};const catalog=${JSON.stringify(catalog).replace(/</g,'\\u003c')},icons=${read('../.vitepress/flows/icons.json')};\n${read('scenarios.js')}\n${read('reader.js')}
 ${read('app.js')}
 ;(${installDiagrams.toString()})();</script></body></html>`

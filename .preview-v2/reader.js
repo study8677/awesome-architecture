@@ -10,7 +10,7 @@ const GISCUS_CONFIG={
 const ANNOTATION_STORAGE_KEY='awesome-arch-annotations-enabled'
 const HYPOTHESIS_SCRIPT_ID='hypothesis-embed-script'
 const GISCUS_RETURN_KEY='aa-giscus-return'
-let readingSession,hypothesisBoundUrl=null
+let readingSession,hypothesisBoundUrl=null,activeReaderPath=null
 
 function canonicalDocUrl(path){
  if(!path)return CANONICAL_SITE
@@ -42,6 +42,8 @@ function setCanonicalMetadata(path){
  return href
 }
 function isAnnotationsEnabled(){
+ // A loaded script counts too: when storage refuses the write, annotations stay on until the page is reloaded.
+ if(hypothesisBoundUrl)return true
  try{return localStorage.getItem(ANNOTATION_STORAGE_KEY)==='1'}catch{return false}
 }
 function loadHypothesis(targetUrl){
@@ -124,9 +126,24 @@ function readerLink(path) {
  return slug && slug!=='README' && ['templates','tutorial','cases'].includes(section)?
    '#read/'+section+'/'+(section==='tutorial'?slug.match(/^T?\d\d/)?.[0]||'':slug):''
 }
+function englishHref(path=activeReaderPath){
+ if(!path)return original('/en/')
+ const clean=path.replace(/^\/+/,'').replace(/\.html$/,'')
+ const section=clean.split('/')[0]
+ return ['tutorial','templates','cases'].includes(section)?original('/en/'+clean):original('/en/')
+}
+function resetReaderTabOrder(){
+ // The browser can retain a sequential focus origin after replacing or
+ // scrolling the document, bypassing the first link.
+ const body=$('body')
+ body.setAttribute('tabindex','-1')
+ body.focus({preventScroll:true})
+ body.removeAttribute('tabindex')
+}
 function resetReader(){
  readingSession?.abort()
  readingSession=null
+ activeReaderPath=null
  document.body.classList.remove('reading')
 }
 function readerLabel(item){
@@ -154,6 +171,8 @@ function openReader(type,slug,section){
  page=route
  const active=list[index],title=readerLabel(active),group=parts.find(p=>p[1].includes(active))[0]
  const session=readingSession=new AbortController()
+ let skipped=false
+ activeReaderPath=active.en===false?null:active.link
  document.body.classList.add('reading')
  frame()
  document.title=title+' · Awesome Architecture'
@@ -173,13 +192,22 @@ function openReader(type,slug,section){
  <a class="source" target="_blank" rel="noopener" href="${original(active.link)}">原版页面 ${icon('arrow-up-right',14)}</a></div>
  <div class="readTools"><button data-reader="shelf">${icon('library-big',16)} 同类文章</button><button data-reader="outline">${icon('list-ordered',16)} 本页目录</button></div>
  <div class="byline"><b>${meta}</b><span id="estimate"></span>${intro}</div>
- <h1>${title}</h1>
+ <h1 id="reader-title" tabindex="-1">${title}</h1>
  <div class="story" aria-busy="true">正在载入正文…</div>
  <div class="adjacent">${step(list[index-1],'上一篇')}${step(list[index+1],'下一篇')}</div>
  ${commentsMarkup(true)}
  </article>
  <aside class="outline"><div class="outlineTitle">${icon('list-ordered',16)}本页目录</div><div class="toc"></div>
  <button data-reader="top">${icon('arrow-left',15)}回到顶部</button></aside>`
+ // The hash identifies the document; focus the heading without replacing that route.
+ $('.readerSkip')?.addEventListener('click',e=>{
+  e.preventDefault()
+  skipped=true
+  const heading=$('article h1')
+  heading.focus({preventScroll:true})
+  heading.scrollIntoView({block:'start'})
+ },{signal:session.signal})
+ resetReaderTabOrder()
  window.scrollTo(0,0)
  const currentLink=$('.shelf [aria-current]')
  if(currentLink.offsetTop>window.innerHeight*.6) $('.shelf').scrollTop=currentLink.offsetTop-170
@@ -191,11 +219,13 @@ function openReader(type,slug,section){
  })
  source.then(data=>{
   if(session.signal.aborted)return
-  fillReader(data,path,section,session.signal)
+  fillReader(data,path,skipped?'':section,session.signal)
  }).catch(err=>{
   if(session.signal.aborted)return
   console.error(err)
-  $('.story').innerHTML=`暂时无法载入正文，请<a href="${original(path)}">打开原版页面</a>。`
+  const story=$('.story')
+  story.innerHTML=`暂时无法载入正文，请<a href="${original(path)}">打开原版页面</a>。`
+  story.setAttribute('aria-busy','false')
  })
  return true
 }
@@ -223,14 +253,31 @@ function fillReader(data,path,section,signal){
   const shell=document.createElement('div');shell.className='tableScroll'
   t.replaceWith(shell);shell.append(t)
  })
- body.querySelectorAll('button.copy').forEach(btn=>{
-   btn.innerHTML=icon('clipboard-list',16);btn.title='复制代码'
+ const copyButtons=body.querySelectorAll('button.copy')
+ if(copyButtons.length){
+  const copyStatus=document.createElement('span')
+  copyStatus.className='srOnly'
+  copyStatus.setAttribute('role','status')
+  copyStatus.setAttribute('aria-live','polite')
+  copyStatus.setAttribute('aria-atomic','true')
+  body.append(copyStatus)
+  let statusAttempt=0
+  copyButtons.forEach(btn=>{
+   btn.innerHTML=icon('clipboard-list',16);btn.title='复制代码';btn.setAttribute('aria-label','复制代码')
+   let resetTimer,attempt=0
    btn.onclick=async()=>{
-    try{await navigator.clipboard.writeText(btn.parentNode.querySelector('pre').textContent);btn.innerHTML=icon('check',16)}
-    catch{btn.textContent='请手动复制'}
-    setTimeout(()=>btn.innerHTML=icon('clipboard-list',16),1800)
+    clearTimeout(resetTimer)
+    const current=++attempt,currentStatus=++statusAttempt
+    try{await navigator.clipboard.writeText(btn.parentNode.querySelector('pre').textContent);if(current!==attempt)return;btn.innerHTML=icon('check',16);if(currentStatus===statusAttempt)copyStatus.textContent='已复制代码'}
+    catch{if(current!==attempt)return;btn.textContent='请手动复制';if(currentStatus===statusAttempt)copyStatus.textContent='复制失败，请手动复制'}
+    clearTimeout(resetTimer)
+    resetTimer=setTimeout(()=>{
+     btn.innerHTML=icon('clipboard-list',16)
+     if(currentStatus===statusAttempt)copyStatus.textContent=''
+    },1800)
    }
- })
+  })
+ }
  body.querySelectorAll('.quiz').forEach((quiz,i)=>{
    const opts=[...quiz.querySelectorAll('button.quiz-opt')],test=data.tests[i]
    const answer=document.createElement('div');answer.setAttribute('role','status')
@@ -242,10 +289,12 @@ function fillReader(data,path,section,signal){
     answer.textContent=right?'回答正确。'+test.why:'再想想，试试其他选项。'
    })
  })
- body.querySelectorAll('.dc-btn').forEach(b=>{
-  const verdict=document.createElement('p');verdict.hidden=true;verdict.textContent=data.verdict;b.after(verdict)
+ body.querySelectorAll('.dc-btn').forEach((b,i)=>{
+  const list=Array.isArray(data.verdicts)?data.verdicts:[]
+  const verdict=document.createElement('p');verdict.hidden=true;verdict.textContent=list[i]??data.verdict??'';b.after(verdict)
+  b.setAttribute('aria-expanded','false')
   b.textContent='查看取舍'
-  b.onclick=()=>{verdict.hidden=!verdict.hidden;b.setAttribute('aria-expanded',!verdict.hidden);b.textContent=verdict.hidden?'查看取舍':'收起说明'}
+  b.onclick=()=>{verdict.hidden=!verdict.hidden;b.setAttribute('aria-expanded',String(!verdict.hidden));b.textContent=verdict.hidden?'查看取舍':'收起说明'}
  })
  const rawLength=Array.from(body.querySelectorAll('.flowOriginal')).reduce((n,el)=>n+el.textContent.replace(/\s/g,'').length,0)
  const minutes=Math.max(1,Math.round((body.textContent.replace(/\s/g,'').length-rawLength)/380))
@@ -274,22 +323,34 @@ function fillReader(data,path,section,signal){
  function update(){
   const atEnd=scrollY+innerHeight>=document.documentElement.scrollHeight-3
   const index=atEnd?headings.length-1:Math.max(0,headings.findLastIndex(h=>h.getBoundingClientRect().top<135))
-  links.forEach((l,i)=>l.classList.toggle('here',i===index))
+  links.forEach((l,i)=>{
+   const here=i===index
+   l.classList.toggle('here',here)
+   if(here)l.setAttribute('aria-current','location')
+   else l.removeAttribute('aria-current')
+  })
   bar.style.width=Math.min(100,100*scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight))+'%'
  }
- function move(id){
+ function move(id,focusHeading=false){
   const h=document.getElementById(id)
-  if(h)h.scrollIntoView({block:'start'})
+  if(!h)return
+  h.scrollIntoView({block:'start'})
+  if(focusHeading){
+   // Start the next keyboard navigation from the heading, without a new tab stop.
+   if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1')
+   h.focus({preventScroll:true})
+  }
  }
  document.addEventListener('click',e=>{
   const el=e.target.closest('[data-reader],[data-jump]')
   if(!el)return
-  e.preventDefault()
   const {reader,jump}=el.dataset
+  if(jump&&(e.ctrlKey||e.metaKey||e.shiftKey)&&el.closest('.toc'))return
+  e.preventDefault()
   if(jump){
    dialog.close()
    history.replaceState(null,'',readerLink(path)+'/'+encodeURIComponent(jump))
-   move(jump)
+   move(jump,e.detail===0&&Boolean(el.closest('.toc')))
   }else if(reader==='diagrams'){
    dialog.classList.remove('sheet')
    dialog.setAttribute('aria-label','本页图解')
@@ -307,6 +368,7 @@ function fillReader(data,path,section,signal){
   }else if(reader==='top'){
    history.replaceState(null,'',readerLink(path))
    window.scrollTo(0,0)
+   $('article h1')?.focus({preventScroll:true})
   }else{
    const label=reader==='shelf'?'同类文章':'本页目录'
    dialog.classList.add('sheet');dialog.setAttribute('aria-label',label)
@@ -315,7 +377,12 @@ function fillReader(data,path,section,signal){
   }
  },{signal})
  window.addEventListener('scroll',update,{passive:true,signal})
- if(section)move(decodeURIComponent(section))
+ window.addEventListener('resize',update,{passive:true,signal})
+ if(section){
+  move(decodeURIComponent(section))
+  // Don't steal focus if someone has already started navigating the new page.
+  if(document.body&&document.activeElement===document.body)resetReaderTabOrder()
+ }
  mountComments(path,{withAnnotations:true})
  update()
 }
