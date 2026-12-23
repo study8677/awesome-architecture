@@ -153,13 +153,16 @@ function nodeSheet(){
 
 function search(){
  dialog.classList.remove('sheet');dialog.setAttribute('aria-label','内容搜索')
- dialog.innerHTML=`<div class="field">${icon('search')}<input id="query" placeholder="搜索模板、教程和案例" aria-label="搜索模板、教程和案例"><button class="tool" data-do="close" aria-label="关闭">${icon('x')}</button></div><div class="results"></div>`
+ dialog.innerHTML=`<div class="field">${icon('search')}<input id="query" placeholder="搜索模板、教程和案例" aria-label="搜索模板、教程和案例"><button class="tool" data-do="close" aria-label="关闭">${icon('x')}</button></div><p class="result-status" role="status" aria-live="polite" aria-atomic="true"></p><div class="results"></div>`
  dialog.showModal();$('#query').focus();results()
 }
 function results(){
  const q=$('#query').value.trim()
  const pool=q?[...templates,...cases,...lessons,...catalog.topics,...catalog.supplements]:[cases[0],lessons[0],...featured.map(i=>templates[i])]
- $('.results').innerHTML=pool.filter(t=>match(t,q)).map(t=>{
+ const matches=pool.filter(t=>match(t,q))
+ const status=$('.result-status')
+ if(status)status.textContent=q?(matches.length?`找到 ${matches.length} 条结果`:'无匹配内容，请换一个关键词。'):''
+ $('.results').innerHTML=matches.map(t=>{
  const i=cases.indexOf(t),lab=i>=0&&i<3
  return `<a href="${lab?sceneUrl(i,1,''):doc(t.link)}"><small>${t.slug?'模板':i>=0?'案例':'教程'}</small>${t.name||t.text}${icon(lab?'arrow-right':'arrow-up-right',16)}</a>`
  }).join('')||'<p>无匹配内容，请换一个关键词。</p>'
