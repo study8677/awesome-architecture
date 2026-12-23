@@ -179,7 +179,7 @@ function openReader(type,slug,section){
  const code=String(index+1).padStart(2,'0')
  const meta=group==='专题'?'拓展专题':type==='tutorial'?'第 '+code+' 章':type==='cases'?'案例 '+code+' · '+active.text.split('· ')[1].split(':')[0]:categories[active.cat]
  const trail=type==='tutorial'?group:type==='templates'?'模板详情':'案例阅读'
- const assoc=type==='cases'?index:scenes.findIndex(s=>s.template===slug)
+ const assoc=type==='cases'?scenes.findIndex(s=>s.id===(active.id||((active.link||'').match(/\/cases\/([^/]+)\//)||[])[1])):scenes.findIndex(s=>s.template===slug)
  const lab=scenes[assoc]
  const intro=lab?`<a class="labLink" href="${sceneUrl(assoc,1,lab.stages[1].focus)}">${icon('circle-play',17)}体验架构推演${icon('arrow-right',15)}</a>`:''
  const step=(item,dir)=>item?`<a href="${doc(item.link)}"><small>${dir}</small><strong>${readerLabel(item)}</strong></a>`:'<span></span>'
