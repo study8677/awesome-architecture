@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { defineConfig } from 'vitepress'
 import { diagramPlugin } from './flows/plugin.mjs'
+import { cleanPagePath, languageAlternates } from './i18n.mjs'
 import {
   enAgent,
   enAI,
@@ -39,6 +40,10 @@ const SITE_DESC =
   '专注「架构思维」的中英双语知识库:40 章教程 + 31 张真实系统架构地图 + 6 个端到端案例。'
 const SITE_DESC_EN =
   'A bilingual knowledge base focused on architectural thinking: 40 tutorial chapters + 31 real-system architecture maps + 6 end-to-end cases.'
+// 不参与建站的源文件:它们既不是页面,也不能作为语言互链的对侧。
+const SRC_EXCLUDE = ['README.md', 'README_en.md', 'CONTRIBUTING.md', 'templates/_TEMPLATE.md']
+const isPage = (relativePath: string) =>
+  !SRC_EXCLUDE.includes(relativePath) && fs.existsSync(path.resolve(process.cwd(), relativePath))
 
 function extractPageDescription(relativePath: string): string {
   try {
@@ -84,7 +89,7 @@ export default defineConfig({
   sitemap: {
     hostname: SITE_URL,
   },
-  srcExclude: ['README.md', 'README_en.md', 'CONTRIBUTING.md', 'templates/_TEMPLATE.md'],
+  srcExclude: SRC_EXCLUDE,
   head: [
     [
       'link',
@@ -104,16 +109,14 @@ export default defineConfig({
     // 见 .vitepress/theme/components/Comments.vue 的 loadHypothesis()。
   ],
 
-  // ── 逐页注入 canonical + Open Graph/Twitter 的标题与描述 ──
+  // ── 逐页注入 canonical + 语言互链 + Open Graph/Twitter 的标题与描述 ──
   // 按每页真实标题/首段导读引用生成页面级 description,并补上规范链接,利于 SEO 与社交分享。
   transformPageData(pageData) {
     // 源文件相对路径 → cleanUrls 后的线上路径:
     //   index.md              → ''                    (站点根)
     //   en/index.md           → 'en/'
     //   templates/x/README.md → 'templates/x/README'
-    const cleanPath = pageData.relativePath
-      .replace(/(^|\/)index\.md$/, '$1')
-      .replace(/\.md$/, '')
+    const cleanPath = cleanPagePath(pageData.relativePath)
     const url = SITE_URL + cleanPath
     const isEn = pageData.relativePath.startsWith('en/')
     const title = pageData.title ? `${pageData.title} · ${SITE_TITLE}` : SITE_TITLE
@@ -135,6 +138,16 @@ export default defineConfig({
       ['meta', { name: 'twitter:title', content: title }],
       ['meta', { name: 'twitter:description', content: description }],
     )
+
+    // ── 语言互链(hreflang) ──
+    // 决定(#161):先检查了 StarArena 案例的中英两份生成页面,head 里只有各自自指的
+    // canonical,没有任何 alternate,所以采用「只为已核实的配对生成」方案。配对规则
+    // 与站点的双语目录一致:中文在根路径,英文在 en/ 下。只有对侧源文件存在且参与
+    // 建站时才输出一对 zh-Hans / en 链接;未翻译的页面不声明任何 alternate,也就
+    // 不会出现指向 404 的 hreflang。canonical 始终自指,互惠性由 docs:check 校验。
+    for (const alternate of languageAlternates(pageData.relativePath, isPage)) {
+      head.push(['link', { ...alternate, href: SITE_URL + alternate.href }])
+    }
   },
 
   themeConfig: {
