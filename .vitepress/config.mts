@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { defineConfig } from 'vitepress'
 import { diagramPlugin } from './flows/plugin.mjs'
+import { languageAlternates, SITE_URL, SRC_EXCLUDE } from './i18n.mjs'
 import {
   enAgent,
   enAI,
@@ -32,7 +33,7 @@ import {
 } from './data/catalog'
 
 // ── 站点级常量:被 sitemap、canonical、Open Graph 卡片复用,避免多处硬编码 ──
-const SITE_URL = 'https://study8677.github.io/awesome-architecture/'
+// SITE_URL 在 i18n.mjs 中定义,与语言 alternates 的生成/校验共用。
 const SITE_TITLE = 'Awesome Architecture'
 const SITE_DESC =
   '专注「架构思维」的中英双语知识库:40 章教程 + 31 张真实系统架构地图 + 6 个端到端案例。'
@@ -79,11 +80,11 @@ export default defineConfig({
   ignoreDeadLinks: false,
   lastUpdated: true,
   // 生成 sitemap.xml,利于搜索引擎收录(公开知识库的 SEO 基础)。
-  // hostname 用 GitHub Pages 默认域名;换自定义域名时改 SITE_URL 即可。
+  // hostname 用 GitHub Pages 默认域名;换自定义域名时改 i18n.mjs 里的 SITE_URL 即可。
   sitemap: {
     hostname: SITE_URL,
   },
-  srcExclude: ['README.md', 'README_en.md', 'CONTRIBUTING.md', 'templates/_TEMPLATE.md'],
+  srcExclude: SRC_EXCLUDE,
   head: [
     [
       'link',
@@ -103,7 +104,7 @@ export default defineConfig({
     // 见 .vitepress/theme/components/Comments.vue 的 loadHypothesis()。
   ],
 
-  // ── 逐页注入 canonical + Open Graph/Twitter 的标题与描述 ──
+  // ── 逐页注入 canonical + 语言 alternates + Open Graph/Twitter 的标题与描述 ──
   // 按每页真实标题/首段导读引用生成页面级 description,并补上规范链接,利于 SEO 与社交分享。
   transformPageData(pageData) {
     // 源文件相对路径 → cleanUrls 后的线上路径:
@@ -134,6 +135,15 @@ export default defineConfig({
       ['meta', { name: 'twitter:title', content: title }],
       ['meta', { name: 'twitter:description', content: description }],
     )
+
+    // 翻译页互相声明 hreflang:只有对应的源文件存在且会被发布时才生成,
+    // 未翻译的页面不声明任何 alternate,canonical 始终保持自指。
+    const alternates = languageAlternates(pageData.relativePath, {
+      exists: (relativePath) => fs.existsSync(path.resolve(process.cwd(), relativePath)),
+    })
+    for (const { lang, href } of alternates) {
+      head.push(['link', { rel: 'alternate', hreflang: lang, href }])
+    }
   },
 
   themeConfig: {

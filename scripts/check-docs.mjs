@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs'
 import path from 'node:path'
+import { languageAlternates, matchesExclude, validateLanguageAlternates } from '../.vitepress/i18n.mjs'
 
 const ROOT = process.cwd()
 const errors = []
@@ -112,6 +113,20 @@ for (const file of enAllFiles) {
   }
 }
 
+// 5. 语言 alternates(hreflang)检查:每个声明都必须指向真实页面,且成对互惠
+const pageSources = [
+  'index.md',
+  ...walkMd('tutorial'),
+  ...walkMd('templates'),
+  ...walkMd('cases'),
+  ...walkMd('en'),
+].filter((file) => !matchesExclude(file))
+const pageSet = new Set(pageSources)
+const alternatesByPage = new Map(
+  pageSources.map((page) => [page, languageAlternates(page, { exists: (file) => pageSet.has(file) })]),
+)
+errors.push(...validateLanguageAlternates(alternatesByPage))
+
 if (errors.length > 0) {
   console.error(`❌ Documentation check failed with ${errors.length} issue(s):\n`)
   for (const err of errors) {
@@ -119,5 +134,5 @@ if (errors.length > 0) {
   }
   process.exit(1)
 } else {
-  console.log('✅ Documentation check passed: 100% bilingual parity, component parity, 14-section template structure, and clean locale links.')
+  console.log('✅ Documentation check passed: 100% bilingual parity, component parity, 14-section template structure, clean locale links, and reciprocal language alternates.')
 }
