@@ -9,6 +9,8 @@ const read=name=>readFileSync(resolve(root,name),'utf8')
 const groups=['zhTutorial','zhTutorialAdvanced','zhTutorialPractice','zhTutorialCollab','zhTutorialStack','zhTutorialOrg'].map(k=>data[k].filter(i=>/^\d\d/.test(i.text)))
 const catalog={groups, templates:data.TEMPLATE_CATALOG.map(t=>({...t.zh,slug:t.slug,cat:t.cat,link:'/templates/'+t.slug+'/README'})),cases:data.zhCases.slice(1)}
 catalog.topics=[...data.zhTutorialTraining]
+// References are searchable but retain their original VitePress pages.
+catalog.references=data.zhTutorial.filter(i=>i.text.startsWith('附录 · '))
 catalog.supplements=[{slug:'ai-native-organization',cat:'ai',name:'AI 原生组织专题',link:'/templates/ai-native-organization/README'}]
 const docs=[...groups.flat(),...catalog.templates,...catalog.cases,...catalog.topics,...catalog.supplements]
 for(const {link} of docs)if(!existsSync(resolve(dist,'.'+link+'.html')))console.warn('Missing local document:',link)
