@@ -218,7 +218,13 @@ document.addEventListener('click',e=>{
   $$('[data-option]').forEach(b=>b.setAttribute('aria-pressed',b===el))
   $('#answer').innerHTML=`<b>${choice===s.best?'案例采用了这个方案':'这个方案的风险'}</b>${s.options[choice][1]}`
  }
- if(el.closest('nav')){$('nav').classList.remove('show');$('.mobile').setAttribute('aria-expanded','false')}
+ if(el.closest('nav')){
+  const nav=$('nav'),toggle=$('.mobile')
+  const sameRoute=nav.classList.contains('show')&&matchMedia('(max-width:780px)').matches&&el.href===location.href
+  nav.classList.remove('show')
+  toggle.setAttribute('aria-expanded','false')
+  if(sameRoute)toggle.focus()
+ }
 })
 document.addEventListener('input',e=>{if(e.target.id==='filter')filterTemplates();if(e.target.id==='query')results()})
 document.addEventListener('keydown',e=>{
