@@ -30,6 +30,7 @@ import {
   zhTutorialStack,
   zhTutorialTraining,
 } from './data/catalog'
+import { tokenizeSearch } from './data/search'
 
 // ── 站点级常量:被 sitemap、canonical、Open Graph 卡片复用,避免多处硬编码 ──
 const SITE_URL = 'https://study8677.github.io/awesome-architecture/'
@@ -137,7 +138,10 @@ export default defineConfig({
   },
 
   themeConfig: {
-    search: { provider: 'local' },
+    search: {
+      provider: 'local',
+      options: { miniSearch: { options: { tokenize: tokenizeSearch } } },
+    },
     socialLinks: [
       { icon: 'github', link: 'https://github.com/study8677/awesome-architecture' },
     ],
