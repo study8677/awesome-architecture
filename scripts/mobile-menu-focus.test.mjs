@@ -5,11 +5,18 @@ import vm from 'node:vm'
 
 const app = fs.readFileSync(new URL('../.preview-v2/app.js', import.meta.url), 'utf8')
 
-function mobileMenu() {
+function mobileMenu({ desktop = false } = {}) {
   const listeners = {}
   const state = { focus: null, shown: false }
   const attrs = { 'aria-expanded': 'false' }
-  const link = { focus: () => { if (state.shown) state.focus = link } }
+  const location = new URL('https://example.test/#read/templates/demo')
+  const link = {
+    tagName: 'A',
+    dataset: {},
+    href: new URL('#home', location.href).href,
+    closest: selector => selector === 'button,a' ? link : selector === 'nav' ? nav : null,
+    focus: () => { if (desktop || state.shown) state.focus = link }
+  }
   const toggle = {
     tagName: 'BUTTON',
     dataset: { do: 'menu' },
@@ -20,18 +27,21 @@ function mobileMenu() {
   const nav = {
     classList: {
       toggle: () => (state.shown = !state.shown),
-      remove: () => { state.shown = false },
+      remove: () => {
+        if (!desktop && state.shown && state.focus === link) state.focus = 'BODY'
+        state.shown = false
+      },
       contains: () => state.shown
     }
   }
   const elements = { nav, 'nav a': link, '.mobile': toggle, dialog: { open: false, close() {} } }
   const context = vm.createContext({
     URL,
-    location: new URL('https://example.test/#read/templates/demo'),
+    location,
     icons: {},
     catalog: { groups: [], cases: [], templates: [] },
     scenes: [{ stages: [null, { keys: ['queue'] }] }],
-    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    matchMedia: query => ({ matches: query === '(max-width:780px)' && !desktop, addEventListener() {} }),
     ResizeObserver: class { disconnect() {} },
     openReader: () => true,
     resetReader() {},
@@ -44,14 +54,19 @@ function mobileMenu() {
     window: { addEventListener() {}, scrollTo() {} }
   })
   vm.runInContext(app, context)
+  location.hash = '#home'
   toggle.focus()
   return {
-    state, attrs, link, toggle,
+    state, attrs, link, toggle, location,
     // A focused button turns Enter and Space into a click unless keydown is cancelled.
     press(key) {
       let cancelled = false
       listeners.keydown({ key, target: state.focus, preventDefault: () => { cancelled = true } })
       if (!cancelled && state.focus === toggle && (key === 'Enter' || key === ' ')) listeners.click({ target: toggle })
+      else if (!cancelled && state.focus === link && key === 'Enter') {
+        listeners.click({ target: link })
+        location.href = link.href
+      }
     }
   }
 }
@@ -82,3 +97,38 @@ for (const [name, key] of [['Enter', 'Enter'], ['Space', ' ']]) {
     assert.equal(menu.state.focus, menu.toggle)
   })
 }
+
+
+test('Enter on the currently open route closes the mobile menu and returns focus to the toggle', () => {
+  const menu = mobileMenu()
+  menu.press('Enter')
+  assert.equal(menu.state.focus, menu.link)
+
+  menu.press('Enter')
+  assert.equal(menu.location.hash, '#home')
+  assert.equal(menu.state.shown, false)
+  assert.equal(menu.attrs['aria-expanded'], 'false')
+  assert.equal(menu.state.focus, menu.toggle)
+})
+
+test('a different route closes the mobile menu without restoring focus to the current toggle', () => {
+  const menu = mobileMenu()
+  menu.link.href = new URL('#learn', menu.location.href).href
+  menu.press('Enter')
+
+  menu.press('Enter')
+  assert.equal(menu.location.hash, '#learn')
+  assert.equal(menu.state.shown, false)
+  assert.equal(menu.attrs['aria-expanded'], 'false')
+  assert.notEqual(menu.state.focus, menu.toggle)
+})
+
+test('activating the current route in desktop navigation does not focus the hidden mobile toggle', () => {
+  const menu = mobileMenu({ desktop: true })
+  menu.state.shown = true // The viewport may have widened while the menu was open.
+  menu.link.focus()
+
+  menu.press('Enter')
+  assert.equal(menu.location.hash, '#home')
+  assert.equal(menu.state.focus, menu.link)
+})
