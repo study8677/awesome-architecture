@@ -6,6 +6,8 @@ import * as data from '../.vitepress/data/catalog.ts'
 const preview=readFileSync(new URL('../.preview-v2/preview.mjs',import.meta.url),'utf8')
 const app=readFileSync(new URL('../.preview-v2/app.js',import.meta.url),'utf8')
 const reader=readFileSync(new URL('../.preview-v2/reader.js',import.meta.url),'utf8')
+const scenarios=readFileSync(new URL('../.preview-v2/scenarios.js',import.meta.url),'utf8')
+const scenes=new Function(`${scenarios}\nreturn scenes`)()
 const catalogSrc=preview.match(/^const groups=[\s\S]*?(?=^const docs=)/m)[0]
 const catalog=new Function('data',`${catalogSrc}\nreturn catalog`)(data)
 const fn=(src,name)=>src.match(new RegExp(`^function ${name}\\([^]*?\\n\\}`,'m'))[0]
@@ -16,9 +18,9 @@ const featured=[0,17,4,7,18,9]
 function search(query){
  const output={innerHTML:''}
  const $=selector=>selector==='#query'?{value:query}:output
- new Function('catalog','groups','templates','cases','lessons','featured','$','siteRoot','sceneUrl','icon',
-  `${fn(reader,'readerLink')}\n${app.match(/^const original=.*$/m)[0]}\n${app.match(/^const doc=.*$/m)[0]}\n${fn(app,'match')}\n${fn(app,'results')}\nresults()`
- )(catalog,groups,templates,cases,lessons,featured,$,siteRoot,(id,s,k)=>`#case/${id}/${s}/${k}`,()=> '')
+ new Function('catalog','groups','templates','cases','lessons','featured','$','siteRoot','sceneUrl','icon','scenes',
+  `${fn(reader,'readerLink')}\n${app.match(/^const original=.*$/m)[0]}\n${app.match(/^const doc=.*$/m)[0]}\n${app.match(/^const caseId=.*$/m)[0]}\n${app.match(/^const caseScene=.*$/m)[0]}\n${fn(app,'match')}\n${fn(app,'results')}\nresults()`
+ )(catalog,groups,templates,cases,lessons,featured,$,siteRoot,(id,s,k)=>`#case/${id}/${s}/${k}`,()=> '',scenes)
  return [...output.innerHTML.matchAll(/<a href="([^"]+)"><small>[^<]*<\/small>([^<]*)<\/a>/g)].map(([,href,title])=>({href,title}))
 }
 

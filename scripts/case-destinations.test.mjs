@@ -40,7 +40,7 @@ function appSetup(rows = cases, hash = '#cases') {
   const elements = {}
   const $ = selector => elements[selector] || (elements[selector] = element())
   const groups = [Array.from({ length: 30 }, (_, i) => ({ link: '/tutorial/' + i, text: 'T' + i }))]
-  const catalog = { groups, templates: [], cases: rows, topics: [], supplements: [] }
+  const catalog = { groups, templates: [], cases: rows, topics: [], supplements: [], references: [] }
   const context = vm.createContext({
     catalog,
     icons: new Proxy({}, { get: (_, key) => String(key) }),
