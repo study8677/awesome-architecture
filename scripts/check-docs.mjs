@@ -73,42 +73,114 @@ for (const prefix of ['templates', 'en/templates']) {
 }
 
 // 4. 英文站跨语言内链与 GitHub 硬编码中文源码链接检查
+function checkEnLink(file, rawLink) {
+  if (!rawLink || rawLink.startsWith('#') || rawLink.startsWith('mailto:')) return
+  if (rawLink.startsWith('http://') || rawLink.startsWith('https://')) {
+    if (
+      rawLink.includes('github.com/study8677/awesome-architecture/blob/main/') ||
+      rawLink.includes('github.com/study8677/awesome-architecture/tree/main/')
+    ) {
+      if (!rawLink.endsWith('templates/_TEMPLATE.md') && !rawLink.endsWith('/README.md')) {
+        errors.push(`[EN Hardcoded GitHub Link] ${file} -> ${rawLink}`)
+      } else if (
+        rawLink.includes('/tutorial/') ||
+        (rawLink.includes('/templates/') && !rawLink.endsWith('templates/_TEMPLATE.md')) ||
+        rawLink.includes('/cases/')
+      ) {
+        errors.push(`[EN Hardcoded GitHub Link] ${file} -> ${rawLink}`)
+      }
+    }
+    return
+  }
+  const cleanTarget = rawLink.split('#')[0]
+  if (!cleanTarget) return
+  if (cleanTarget.startsWith('/')) {
+    if (cleanTarget !== '/' && !cleanTarget.startsWith('/en/')) {
+      errors.push(`[Cross-Locale Link] ${file} points to non-EN root path: ${rawLink}`)
+    }
+  } else {
+    const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(file), cleanTarget))
+    if (resolved !== 'en' && !resolved.startsWith('en/')) {
+      errors.push(`[Cross-Locale Link] ${file} points outside en/: ${rawLink} (${resolved})`)
+    }
+  }
+}
+
+// 剥掉最多 max 层引用块前缀 "> ",返回 [剥掉的层数, 剩下的文字]
+function unquote(line, max = Infinity) {
+  let depth = 0
+  let m
+  while (depth < max && (m = line.match(/^ {0,3}> ?/))) {
+    line = line.slice(m[0].length)
+    depth++
+  }
+  return [depth, line]
+}
+
+// 去掉引用块前缀、围栏代码块和行内代码,示例里的链接语法不算真正的链接;
+// 引用块里的定义和围栏同样生效,引用块结束时里面没关上的围栏也随之结束
+function stripCode(content) {
+  const out = []
+  let fence = null
+  for (const raw of content.split('\n')) {
+    if (fence) {
+      const [depth, line] = unquote(raw, fence.depth)
+      if (depth < fence.depth) {
+        fence = null
+      } else {
+        const m = line.match(/^ {0,3}(`{3,}|~{3,})\s*$/)
+        if (m && m[1][0] === fence.marker[0] && m[1].length >= fence.marker.length) fence = null
+        out.push('')
+        continue
+      }
+    }
+    const [depth, line] = unquote(raw)
+    const m = line.match(/^ {0,3}(`{3,}|~{3,})/)
+    if (m) {
+      fence = { marker: m[1], depth }
+      out.push('')
+    } else {
+      out.push(line.replace(/`[^`\n]*`/g, ''))
+    }
+  }
+  return out.join('\n')
+}
+
+// CommonMark 引用式链接标签:不区分大小写,连续空白视为一个空格
+const normalizeLabel = (label) => label.trim().replace(/\s+/g, ' ').toLowerCase()
+
 const enAllFiles = walkMd('en')
 const linkRe = /\]\(([^)]+)\)/g
+// 标签可以跨行,但不能跨过空行(空行会结束段落)
+const LABEL = /(?:[^\]\n]|\n(?![ \t]*\n))/.source
+const refDefRe = new RegExp(`^ {0,3}\\[(${LABEL}+)\\]:[ \\t]*(?:\\n[ \\t]*)?<?([^\\s>]+)>?.*$`, 'gm')
+const fullRefRe = new RegExp(`\\[${LABEL}*\\]\\[(${LABEL}*)\\]`, 'g')
+const shortcutRefRe = new RegExp(`\\[(${LABEL}+)\\](?![[(])`, 'g')
 for (const file of enAllFiles) {
   const content = fs.readFileSync(path.join(ROOT, file), 'utf-8')
-  for (const match of content.matchAll(linkRe)) {
-    const rawLink = match[1].trim()
-    if (!rawLink || rawLink.startsWith('#') || rawLink.startsWith('mailto:')) continue
-    if (rawLink.startsWith('http://') || rawLink.startsWith('https://')) {
-      if (
-        rawLink.includes('github.com/study8677/awesome-architecture/blob/main/') ||
-        rawLink.includes('github.com/study8677/awesome-architecture/tree/main/')
-      ) {
-        if (!rawLink.endsWith('templates/_TEMPLATE.md') && !rawLink.endsWith('/README.md')) {
-          errors.push(`[EN Hardcoded GitHub Link] ${file} -> ${rawLink}`)
-        } else if (
-          rawLink.includes('/tutorial/') ||
-          (rawLink.includes('/templates/') && !rawLink.endsWith('templates/_TEMPLATE.md')) ||
-          rawLink.includes('/cases/')
-        ) {
-          errors.push(`[EN Hardcoded GitHub Link] ${file} -> ${rawLink}`)
-        }
-      }
-      continue
-    }
-    const cleanTarget = rawLink.split('#')[0]
-    if (!cleanTarget) continue
-    if (cleanTarget.startsWith('/')) {
-      if (cleanTarget !== '/' && !cleanTarget.startsWith('/en/')) {
-        errors.push(`[Cross-Locale Link] ${file} points to non-EN root path: ${rawLink}`)
-      }
-    } else {
-      const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(file), cleanTarget))
-      if (resolved !== 'en' && !resolved.startsWith('en/')) {
-        errors.push(`[Cross-Locale Link] ${file} points outside en/: ${rawLink} (${resolved})`)
-      }
-    }
+  const prose = stripCode(content)
+  for (const match of prose.matchAll(linkRe)) {
+    checkEnLink(file, match[1].trim())
+  }
+
+  // 引用式链接 [text][label] / [label][] / [label]:只检查真正被用到的定义
+  const definitions = new Map()
+  for (const match of prose.matchAll(refDefRe)) {
+    const label = normalizeLabel(match[1])
+    if (label && !definitions.has(label)) definitions.set(label, match[2])
+  }
+  if (definitions.size === 0) continue
+  // 去掉定义行再找用法;段落中间的 "[label]:" 不是定义,而是用法
+  const body = prose.replace(refDefRe, '')
+  const used = new Set()
+  for (const match of body.matchAll(fullRefRe)) {
+    // [label][] 的标签就是前面的文字
+    const label = match[1].trim() ? match[1] : match[0].slice(1, match[0].indexOf(']'))
+    used.add(normalizeLabel(label))
+  }
+  for (const match of body.matchAll(shortcutRefRe)) used.add(normalizeLabel(match[1]))
+  for (const [label, target] of definitions) {
+    if (used.has(label)) checkEnLink(file, target)
   }
 }
 
