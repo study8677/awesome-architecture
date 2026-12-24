@@ -64,3 +64,34 @@ test('ignores reference syntax inside fenced and inline code examples', t => {
   )
   assert.equal(result.status, 0, result.stderr)
 })
+
+test('rejects a shortcut reference followed by a colon in the middle of a paragraph', t => {
+  const result = check(t, 'See [Templates]: for details.\n\n[templates]: /templates/README.md')
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /points to non-EN root path: \/templates\/README\.md/)
+})
+
+for (const [name, body] of [
+  ['collapsed reference', 'See [Architecture\ntemplates][].\n\n[architecture templates]: /templates/README.md'],
+  ['full reference', 'See [the templates][Architecture\ntemplates].\n\n[architecture templates]: /templates/README.md'],
+  ['definition', 'See [architecture templates].\n\n[Architecture\ntemplates]: /templates/README.md'],
+]) {
+  test(`rejects a ${name} label split across lines`, t => {
+    const result = check(t, body)
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /points to non-EN root path: \/templates\/README\.md/)
+  })
+}
+
+test('does not join a label across a blank line', t => {
+  const result = check(t, 'See [Architecture\n\ntemplates].\n\n[architecture templates]: /templates/README.md')
+  assert.equal(result.status, 0, result.stderr)
+})
+
+test('ignores inline links inside fenced and inline code examples', t => {
+  const result = check(
+    t,
+    'Write `[Templates](/templates/README.md)` like this:\n\n```md\n[Templates](/templates/README.md)\n```',
+  )
+  assert.equal(result.status, 0, result.stderr)
+})

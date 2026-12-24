@@ -130,30 +130,34 @@ const normalizeLabel = (label) => label.trim().replace(/\s+/g, ' ').toLowerCase(
 
 const enAllFiles = walkMd('en')
 const linkRe = /\]\(([^)]+)\)/g
-const refDefRe = /^ {0,3}\[([^\]\n]+)\]:[ \t]*(?:\n[ \t]*)?<?([^\s>]+)>?/gm
-const fullRefRe = /\[[^\]\n]*\]\[([^\]\n]*)\]/g
-const shortcutRefRe = /\[([^\]\n]+)\](?![[(:])/g
+// 标签可以跨行,但不能跨过空行(空行会结束段落)
+const LABEL = /(?:[^\]\n]|\n(?![ \t]*\n))/.source
+const refDefRe = new RegExp(`^ {0,3}\\[(${LABEL}+)\\]:[ \\t]*(?:\\n[ \\t]*)?<?([^\\s>]+)>?.*$`, 'gm')
+const fullRefRe = new RegExp(`\\[${LABEL}*\\]\\[(${LABEL}*)\\]`, 'g')
+const shortcutRefRe = new RegExp(`\\[(${LABEL}+)\\](?![[(])`, 'g')
 for (const file of enAllFiles) {
   const content = fs.readFileSync(path.join(ROOT, file), 'utf-8')
-  for (const match of content.matchAll(linkRe)) {
+  const prose = stripCode(content)
+  for (const match of prose.matchAll(linkRe)) {
     checkEnLink(file, match[1].trim())
   }
 
   // 引用式链接 [text][label] / [label][] / [label]:只检查真正被用到的定义
-  const prose = stripCode(content)
   const definitions = new Map()
   for (const match of prose.matchAll(refDefRe)) {
     const label = normalizeLabel(match[1])
     if (label && !definitions.has(label)) definitions.set(label, match[2])
   }
   if (definitions.size === 0) continue
+  // 去掉定义行再找用法;段落中间的 "[label]:" 不是定义,而是用法
+  const body = prose.replace(refDefRe, '')
   const used = new Set()
-  for (const match of prose.matchAll(fullRefRe)) {
+  for (const match of body.matchAll(fullRefRe)) {
     // [label][] 的标签就是前面的文字
     const label = match[1].trim() ? match[1] : match[0].slice(1, match[0].indexOf(']'))
     used.add(normalizeLabel(label))
   }
-  for (const match of prose.matchAll(shortcutRefRe)) used.add(normalizeLabel(match[1]))
+  for (const match of body.matchAll(shortcutRefRe)) used.add(normalizeLabel(match[1]))
   for (const [label, target] of definitions) {
     if (used.has(label)) checkEnLink(file, target)
   }
