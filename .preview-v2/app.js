@@ -15,6 +15,10 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)')
 let page,scene=0,stage=1,focus='queue',paused=motion.matches,choice=-1
 const current=()=>scenes[scene].stages[stage]
 const sceneUrl=(id=scene,s=stage,n=focus)=>'#case/'+id+'/'+s+'/'+n
+const caseId=item=>item?.id||((item?.link||'').match(/\/cases\/([^/]+)\//)||[])[1]
+const caseScene=item=>scenes.findIndex(s=>s.id===caseId(item))
+const currentCase=()=>cases.find(item=>caseId(item)===scenes[scene]?.id)||cases[scene]
+const readingQuestions={'syncroom-collaboration':'协同编辑时，怎样让离线修改安全合并？','feedstream-content':'大 V 发布内容，应该推给所有粉丝吗？','codepilot-agent':'编码 Agent 应该在哪些操作前等待审批？'}
 const openDoc=(path,title)=>`<a class="inline" href="${doc(path)}">${title}${icon('arrow-up-right',16)}</a>`
 const theme=()=>document.documentElement.dataset.theme==='dark'?'sun':'moon'
 const themeLabel=()=>document.documentElement.dataset.theme==='dark'?'切换到浅色模式':'切换到深色模式'
@@ -31,7 +35,10 @@ function tiles(items){
  }).join('')
 }
 function caseList(count){
- return cases.slice(0,count).map((item,i)=>`<a class="caseRow" href="${scenes[i]?sceneUrl(i,1,scenes[i].stages[1].focus):doc(item.link)}"><span class="num">0${i+1}</span><div><small>${item.text.split(':')[0].split('·')[1]} · ${item.text.split(':')[1]}</small><h3>${scenes[i]?.question||['协同编辑时，怎样让离线修改安全合并？','大 V 发布内容，应该推给所有粉丝吗？','编码 Agent 应该在哪些操作前等待审批？'][i-3]}</h3></div><span class="type">${i<3?'交互推演':'阅读案例'}</span>${icon(i<3?'arrow-right':'arrow-up-right')}</a>`).join('')
+ return cases.slice(0,count).map((item,i)=>{
+  const si=caseScene(item),lab=scenes[si],question=lab?.question||readingQuestions[caseId(item)]||item.text.split(':')[1]
+  return `<a class="caseRow" href="${lab?sceneUrl(si,1,lab.stages[1].focus):doc(item.link)}"><span class="num">0${i+1}</span><div><small>${item.text.split(':')[0].split('·')[1]} · ${item.text.split(':')[1]}</small><h3>${question}</h3></div><span class="type">${lab?'交互推演':'阅读案例'}</span>${icon(lab?'arrow-right':'arrow-up-right')}</a>`
+ }).join('')
 }
 const heading=(title,link,more)=>`<div class="sectionTitle"><h2>${title}</h2><a class="inline" href="#${link}">${more}${icon('arrow-right',17)}</a></div>`
 function home(){
@@ -110,13 +117,13 @@ function syncPause(el=$('[data-do="pause"]')){
  el.setAttribute('aria-label',(paused?'播放':'暂停')+'数据流')
 }
 function casePage(){
- const s=scenes[scene]
- return `<div class="crumb"><a href="#home">首页</a>${icon('chevron-right',14)}<a href="#cases">实战案例</a>${icon('chevron-right',14)}${s.name}</div><div class="sectionTitle"><h2>${s.question}</h2>${openDoc(cases[scene].link,'阅读案例原文')}</div>
+ const s=scenes[scene], c=currentCase()
+ return `<div class="crumb"><a href="#home">首页</a>${icon('chevron-right',14)}<a href="#cases">实战案例</a>${icon('chevron-right',14)}${s.name}</div><div class="sectionTitle"><h2>${s.question}</h2>${openDoc(c?.link||'','阅读案例原文')}</div>
  <div class="lab"><div id="board"></div><aside id="inspector" aria-live="polite"></aside></div>
  <div class="under">教学推演 · 数值为案例估算或设计目标，无实时流量接入。</div>
  <div class="exercise"><div class="eyebrow">${icon('git-branch')} 决策练习</div><h3>${s.quiz}</h3>
  <div class="options">${s.options.map(([t],i)=>`<button data-option="${i}" aria-pressed="false"><b>${'ABC'[i]}</b>${t}</button>`).join('')}</div><div id="answer" aria-live="polite"></div></div>
- <div class="sectionTitle next">${openDoc(lessons[s.chapter-1].link,'相关章节 · '+lessons[s.chapter-1].text)}<a class="inline" href="${sceneUrl((scene+1)%3,1,'')}">下一案例 ${icon('arrow-right')}</a></div>${commentsMarkup(true)}`
+ <div class="sectionTitle next">${openDoc(lessons[s.chapter-1].link,'相关章节 · '+lessons[s.chapter-1].text)}<a class="inline" href="${sceneUrl((scene+1)%scenes.length,1,'')}">下一案例 ${icon('arrow-right')}</a></div>${commentsMarkup(true)}`
 }
 function match(row,q){
  const terms=[row.name,row.desc,row.text,row.slug==='payment-system'?'重复扣款':''].filter(Boolean).join(' ').toLowerCase()
@@ -160,8 +167,8 @@ function results(){
  const q=$('#query').value.trim()
  const pool=q?[...templates,...cases,...lessons,...catalog.topics,...catalog.supplements,...catalog.references]:[cases[0],lessons[0],...featured.map(i=>templates[i])]
  $('.results').innerHTML=pool.filter(t=>match(t,q)).map(t=>{
- const i=cases.indexOf(t),lab=i>=0&&i<3
- return `<a href="${lab?sceneUrl(i,1,''):doc(t.link)}"><small>${t.slug?'模板':i>=0?'案例':'教程'}</small>${t.name||t.text}${icon(lab?'arrow-right':'arrow-up-right',16)}</a>`
+ const i=cases.indexOf(t),si=i>=0?caseScene(t):-1,lab=si>=0
+ return `<a href="${lab?sceneUrl(si,1,''):doc(t.link)}"><small>${t.slug?'模板':i>=0?'案例':'教程'}</small>${t.name||t.text}${icon(lab?'arrow-right':'arrow-up-right',16)}</a>`
  }).join('')||'<p>无匹配内容，请换一个关键词。</p>'
 }
 const observer=new ResizeObserver(draw)
@@ -172,7 +179,8 @@ function render(){
  const [route,id,s,k]=location.hash.slice(1).split('/')
  if(route==='read' && openReader(id,s,k))return
  page=['case','templates','learn','cases'].includes(route)?route:'home'
- scene=[0,1,2].includes(+id)?+id:0
+ const sceneIndex=Number.isInteger(+id)&&+id>=0&&+id<scenes.length?+id:scenes.findIndex(s=>s.id===id)
+ scene=sceneIndex>=0?sceneIndex:0
  if(page==='home')scene=0
  stage=page==='case'&&s==='0'?0:1
  focus=current().keys.includes(k)?k:current().focus
@@ -183,7 +191,7 @@ function render(){
  if($('#board')){board();observer.observe($('#board'))}
  if(page==='templates')filterTemplates()
  if(page==='learn')mountComments('/tutorial/README',{withAnnotations:true})
- else if(page==='case')mountComments(cases[scene].link,{withAnnotations:true})
+ else if(page==='case')mountComments(currentCase()?.link||'',{withAnnotations:true})
  else setCanonicalMetadata('')
  document.title=({home:'像架构师一样思考',case:scenes[scene].name,templates:'架构模板',learn:'学习路线',cases:'实战案例'})[page]+' · Awesome Architecture'
  window.scrollTo(0,0)

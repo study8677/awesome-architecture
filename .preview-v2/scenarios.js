@@ -25,19 +25,19 @@ const nodes={
  cite:['引用核验','file-search','校验引用是否存在、有效并且当前用户可读。','员工可以打开原文核对结论。','文档更新或撤销后，旧引用也需要同步失效。']
 }
 const scenes=[
- {name:'演唱会抢票系统',icon:'ticket',question:'100 万人抢 2 万张票，怎么保护锁座服务？',template:'online-ticketing',chapter:13,
+ {id:'stararena-ticketing',name:'演唱会抢票系统',icon:'ticket',question:'100 万人抢 2 万张票，怎么保护锁座服务？',template:'online-ticketing',chapter:13,
  stages:[
   {name:'小型演出',metric:'300–3,000 座',signal:'峰值每秒约 50–200 次下单，单体应用可以承担。',keys:['user','web','single','db','pay'],focus:'single',edges:['01','12','23','24']},
   {name:'热门演唱会',metric:'20,000 座',signal:'开售后的前 10 秒，预计每秒涌入 6 万次请求，远超锁座容量。',keys:['user','queue','lock','db','order','pay'],focus:'queue',edges:['01','12','23','24','45','43']}
  ],
  quiz:'热门演唱会开放购票后，怎样避免用户付了款却拿不到票？',
  options:[['支付成功后再扣票','支付时座位仍可被别人抢走，可能出现已付款却无票的情况。'],['下单时永久扣票','可以防止其他人购买，但未付款订单会一直占用库存。'],['锁座 15 分钟，超时释放','给付款留出窗口，同时回收未支付的座位。还要处理超时与支付回调之间的冲突。']],best:2},
- {name:'轻量工单 SaaS',icon:'clipboard-list',question:'邮件发得慢，需要把工单系统拆成微服务吗？',template:'standard-web-app',chapter:14,
+ {id:'patchdesk-saas',name:'轻量工单 SaaS',icon:'clipboard-list',question:'邮件发得慢，需要把工单系统拆成微服务吗？',template:'standard-web-app',chapter:14,
  stages:[
  {name:'团队试用',metric:'20 人以内',signal:'工单量小，团队希望尽快验证使用流程。',keys:['staff','saas','main','sync','mail'],focus:'saas',edges:['01','12','13','34']},
  {name:'通知延迟',metric:'写入目标 < 300ms（P95）',signal:'邮件渠道超时，工单更新也要跟着等待。',keys:['staff','saas','main','outbox','worker','mail'],focus:'outbox',edges:['01','12','23','34','45']}
  ],quiz:'如何让通知故障不再拖慢工单更新？',options:[['把整个系统拆成微服务','如果工单仍然同步等待通知，拆服务也没有解决等待问题。'],['同事务记录事件，后台发送','保留主流程的事务边界，让后台任务独立处理投递。代价是通知有延迟且需要去重。'],['延长邮件调用超时','业务线程可能等待更久，超时本身也无法保证通知送达。']],best:1},
- {name:'企业 RAG 知识库',icon:'book-open-text',question:'公司文档搜得到，为什么合同编号总是查不准？',template:'rag-knowledge-base',chapter:22,
+ {id:'documind-rag',name:'企业 RAG 知识库',icon:'book-open-text',question:'公司文档搜得到，为什么合同编号总是查不准？',template:'rag-knowledge-base',chapter:22,
  stages:[
  {name:'通用问答',metric:'500 人公司',signal:'员工主要查询内部政策，提问措辞与原文经常不同。',keys:['ask','auth','vec','llm','cite'],focus:'vec',edges:['01','12','23','34']},
  {name:'精确查找',metric:'目标 Recall@20 ≥ 85%',signal:'合同编号和产品型号检索遗漏，单纯语义相似不够。',keys:['ask','auth','mix','rank','llm','cite'],focus:'mix',edges:['01','12','23','34','45']}

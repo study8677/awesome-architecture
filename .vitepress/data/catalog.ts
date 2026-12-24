@@ -358,13 +358,13 @@ export const zhTutorialTraining = [
 ]
 
 export const zhCases = [
-  { text: '案例总览', link: '/cases/README' },
-  { text: '01 · StarArena:演唱会抢票系统', link: '/cases/stararena-ticketing/README' },
-  { text: '02 · PatchDesk:轻量工单 SaaS', link: '/cases/patchdesk-saas/README' },
-  { text: '03 · DocuMind:企业 RAG 知识库', link: '/cases/documind-rag/README' },
-  { text: '04 · SyncRoom:实时协同工作台', link: '/cases/syncroom-collaboration/README' },
-  { text: '05 · FeedStream:内容分发系统', link: '/cases/feedstream-content/README' },
-  { text: '06 · CodePilot:编码 Agent 平台', link: '/cases/codepilot-agent/README' },
+  { id: 'cases', text: '案例总览', link: '/cases/README' },
+  { id: 'stararena-ticketing', text: '01 · StarArena:演唱会抢票系统', link: '/cases/stararena-ticketing/README' },
+  { id: 'patchdesk-saas', text: '02 · PatchDesk:轻量工单 SaaS', link: '/cases/patchdesk-saas/README' },
+  { id: 'documind-rag', text: '03 · DocuMind:企业 RAG 知识库', link: '/cases/documind-rag/README' },
+  { id: 'syncroom-collaboration', text: '04 · SyncRoom:实时协同工作台', link: '/cases/syncroom-collaboration/README' },
+  { id: 'feedstream-content', text: '05 · FeedStream:内容分发系统', link: '/cases/feedstream-content/README' },
+  { id: 'codepilot-agent', text: '06 · CodePilot:编码 Agent 平台', link: '/cases/codepilot-agent/README' },
 ]
 
 // ---- 英文教程与案例侧边栏 ----
@@ -434,11 +434,11 @@ export const enTutorialTraining = [
 ]
 
 export const enCases = [
-  { text: 'Cases overview', link: '/en/cases/README' },
-  { text: '01 · StarArena: concert ticketing', link: '/en/cases/stararena-ticketing/README' },
-  { text: '02 · PatchDesk: ticketing SaaS', link: '/en/cases/patchdesk-saas/README' },
-  { text: '03 · DocuMind: enterprise RAG', link: '/en/cases/documind-rag/README' },
-  { text: '04 · SyncRoom: realtime collaboration', link: '/en/cases/syncroom-collaboration/README' },
-  { text: '05 · FeedStream: content distribution', link: '/en/cases/feedstream-content/README' },
-  { text: '06 · CodePilot: coding Agent', link: '/en/cases/codepilot-agent/README' },
+  { id: 'cases', text: 'Cases overview', link: '/en/cases/README' },
+  { id: 'stararena-ticketing', text: '01 · StarArena: concert ticketing', link: '/en/cases/stararena-ticketing/README' },
+  { id: 'patchdesk-saas', text: '02 · PatchDesk: ticketing SaaS', link: '/en/cases/patchdesk-saas/README' },
+  { id: 'documind-rag', text: '03 · DocuMind: enterprise RAG', link: '/en/cases/documind-rag/README' },
+  { id: 'syncroom-collaboration', text: '04 · SyncRoom: realtime collaboration', link: '/en/cases/syncroom-collaboration/README' },
+  { id: 'feedstream-content', text: '05 · FeedStream: content distribution', link: '/en/cases/feedstream-content/README' },
+  { id: 'codepilot-agent', text: '06 · CodePilot: coding Agent', link: '/en/cases/codepilot-agent/README' },
 ]
