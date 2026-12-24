@@ -165,7 +165,7 @@ function search(){
 }
 function results(){
  const q=$('#query').value.trim()
- const pool=q?[...templates,...cases,...lessons,...catalog.topics,...catalog.supplements]:[cases[0],lessons[0],...featured.map(i=>templates[i])]
+ const pool=q?[...templates,...cases,...lessons,...catalog.topics,...catalog.supplements,...catalog.references]:[cases[0],lessons[0],...featured.map(i=>templates[i])]
  $('.results').innerHTML=pool.filter(t=>match(t,q)).map(t=>{
  const i=cases.indexOf(t),si=i>=0?caseScene(t):-1,lab=si>=0
  return `<a href="${lab?sceneUrl(si,1,''):doc(t.link)}"><small>${t.slug?'模板':i>=0?'案例':'教程'}</small>${t.name||t.text}${icon(lab?'arrow-right':'arrow-up-right',16)}</a>`
@@ -226,12 +226,19 @@ document.addEventListener('click',e=>{
   $$('[data-option]').forEach(b=>b.setAttribute('aria-pressed',b===el))
   $('#answer').innerHTML=`<b>${choice===s.best?'案例采用了这个方案':'这个方案的风险'}</b>${s.options[choice][1]}`
  }
- if(el.closest('nav')){$('nav').classList.remove('show');$('.mobile').setAttribute('aria-expanded','false')}
+ if(el.closest('nav')){
+  const nav=$('nav'),toggle=$('.mobile')
+  const sameRoute=nav.classList.contains('show')&&matchMedia('(max-width:780px)').matches&&el.href===location.href
+  nav.classList.remove('show')
+  toggle.setAttribute('aria-expanded','false')
+  if(sameRoute)toggle.focus()
+ }
 })
 document.addEventListener('input',e=>{if(e.target.id==='filter')filterTemplates();if(e.target.id==='query')results()})
 document.addEventListener('keydown',e=>{
- if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!dialog.open)search()}
- if(e.key==='Enter'&&e.target.id==='query')$('.results a')?.click()
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!dialog.open&&!$('dialog.flowViewer[open]'))search()}
+ // Enter that confirms IME text (Safari reports keyCode 229) is not a search.
+ if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&e.target.id==='query')$('.results a')?.click()
  if(e.key==='Escape'&&!dialog.open&&$('nav').classList.contains('show')){
   const toggle=$('.mobile')
   $('nav').classList.remove('show')
