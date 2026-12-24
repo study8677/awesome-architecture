@@ -2,6 +2,7 @@ import { readFileSync, existsSync, writeFileSync, realpathSync, mkdirSync } from
 import { createServer } from 'node:http'
 import { resolve, extname, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createMarkdownRenderer } from 'vitepress'
 import { installDiagrams } from '../.vitepress/flows/client.mjs'
 import * as data from '../.vitepress/data/catalog.ts'
 const root=fileURLToPath(new URL('.',import.meta.url)), dist=resolve(root,'../.vitepress/dist')
@@ -12,20 +13,13 @@ catalog.topics=[...data.zhTutorialTraining]
 catalog.supplements=[{slug:'ai-native-organization',cat:'ai',name:'AI 原生组织专题',link:'/templates/ai-native-organization/README'}]
 const docs=[...groups.flat(),...catalog.templates,...catalog.cases,...catalog.topics,...catalog.supplements]
 for(const {link} of docs)if(!existsSync(resolve(dist,'.'+link+'.html')))console.warn('Missing local document:',link)
-// Fenced examples render as code, not components, so skip them when reading props from Markdown.
+// Fenced examples render as code, not components, so blank them before reading props from Markdown.
+// VitePress's own parser knows where a fence ends, e.g. together with the quote around it.
+const md=await createMarkdownRenderer(resolve(root,'..'))
 function stripFences(markdown){
- let fence=null
- return markdown.split(/\r?\n/).filter(line=>{
-  if(fence){
-   const end=line.match(/^([\s>]*)(`{3,}|~{3,})\s*$/)
-   if(end&&end[2].startsWith(fence.mark)&&end[1].length<=fence.indent+3)fence=null
-   return false
-  }
-  // A fence may sit inside a quote or list item. Backtick info strings cannot contain backticks.
-  const start=line.match(/^(\s*(?:>\s?|[-*+]\s+|\d+[.)]\s+)*)(`{3,}(?!.*`)|~{3,})/)
-  if(start)fence={mark:start[2],indent:start[1].length}
-  return !start
- }).join('\n')
+ const lines=markdown.split(/\r?\n/)
+ for(const {type,map} of md.parse(markdown,{}))if(type==='fence')lines.fill('',...map)
+ return lines.join('\n')
 }
 // Keep the original VitePress build intact. Provide only the public article body and quiz data.
 const articles={}

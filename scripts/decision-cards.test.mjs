@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { createMarkdownRenderer } from 'vitepress'
 
 const previewSrc = readFileSync(new URL('../.preview-v2/preview.mjs', import.meta.url), 'utf8')
 const readerSrc = readFileSync(new URL('../.preview-v2/reader.js', import.meta.url), 'utf8')
+
+const md = await createMarkdownRenderer('.')
 
 // Run the extraction lines from preview.mjs itself; importing the file would start a build.
 function extractVerdicts(markdown) {
@@ -18,7 +21,7 @@ function extractVerdicts(markdown) {
     pick(/const verdicts=.*/),
     'return verdicts',
   ].join('\n')
-  return new Function('readFileSync', 'resolve', 'root', 'link', code)(() => markdown, () => '', '', '')
+  return new Function('md', 'readFileSync', 'resolve', 'root', 'link', code)(md, () => markdown, () => '', '', '')
 }
 
 function makeButton() {
@@ -90,6 +93,11 @@ test('follows Markdown fence rules around real cards', () => {
     'other fence character inside': `~~~md\n\`\`\`\n${example}\n~~~\n${real}`,
     'fence in a list item': `- \`\`\`vue\n  ${example}\n  \`\`\`\n\n${real}`,
     'fence in a quote': `> \`\`\`vue\n> ${example}\n> \`\`\`\n\n${real}`,
+    'fence that ends with its quote': `> ~~~vue\n> ${example}\n\n${real}`,
+    'fence that ends with its quote, no blank line': `> \`\`\`vue\n> ${example}\n${real}`,
+    'fence that ends with a nested quote': `> > ~~~vue\n> > ${example}\n> ${real.replaceAll('\n', '\n> ')}`,
+    'fence that ends with its list item': `- ~~~vue\n  ${example}\n\n  ${example}\n\n${real}`,
+    'new fence right after a quote': `> ~~~vue\n> ${example}\n~~~vue\n${example}\n~~~\n${real}`,
     'inline code that starts with three backticks': `\`\`\`code\`\`\` text\n\n${real}`,
   }
   for (const [name, markdown] of Object.entries(cases)) {
