@@ -106,17 +106,38 @@ function checkEnLink(file, rawLink) {
   }
 }
 
-// 去掉围栏代码块和行内代码,示例里的链接语法不算真正的链接
+// 剥掉最多 max 层引用块前缀 "> ",返回 [剥掉的层数, 剩下的文字]
+function unquote(line, max = Infinity) {
+  let depth = 0
+  let m
+  while (depth < max && (m = line.match(/^ {0,3}> ?/))) {
+    line = line.slice(m[0].length)
+    depth++
+  }
+  return [depth, line]
+}
+
+// 去掉引用块前缀、围栏代码块和行内代码,示例里的链接语法不算真正的链接;
+// 引用块里的定义和围栏同样生效,引用块结束时里面没关上的围栏也随之结束
 function stripCode(content) {
   const out = []
   let fence = null
-  for (const line of content.split('\n')) {
-    const m = line.match(/^ {0,3}(`{3,}|~{3,})/)
+  for (const raw of content.split('\n')) {
     if (fence) {
-      if (m && m[1][0] === fence[0] && m[1].length >= fence.length && /^ {0,3}[`~]+\s*$/.test(line)) fence = null
-      out.push('')
-    } else if (m) {
-      fence = m[1]
+      const [depth, line] = unquote(raw, fence.depth)
+      if (depth < fence.depth) {
+        fence = null
+      } else {
+        const m = line.match(/^ {0,3}(`{3,}|~{3,})\s*$/)
+        if (m && m[1][0] === fence.marker[0] && m[1].length >= fence.marker.length) fence = null
+        out.push('')
+        continue
+      }
+    }
+    const [depth, line] = unquote(raw)
+    const m = line.match(/^ {0,3}(`{3,}|~{3,})/)
+    if (m) {
+      fence = { marker: m[1], depth }
       out.push('')
     } else {
       out.push(line.replace(/`[^`\n]*`/g, ''))

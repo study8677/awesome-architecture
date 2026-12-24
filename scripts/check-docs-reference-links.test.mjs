@@ -95,3 +95,25 @@ test('ignores inline links inside fenced and inline code examples', t => {
   )
   assert.equal(result.status, 0, result.stderr)
 })
+
+test('ignores reference syntax inside a fenced example in a blockquote', t => {
+  const result = check(t, '> ```md\n> [Example][ref]\n> ```\n\n[ref]: /templates/README.md')
+  assert.equal(result.status, 0, result.stderr)
+})
+
+test('rejects a reference resolved by a definition inside a blockquote', t => {
+  const result = check(t, 'See [Example][ref].\n\n> [ref]: /templates/README.md')
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /points to non-EN root path: \/templates\/README\.md/)
+})
+
+test('ends a fence left open inside a blockquote when the blockquote ends', t => {
+  const result = check(t, '> ```md\n> [Example][ref]\n\nSee [Example][ref].\n\n[ref]: /templates/README.md')
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /points to non-EN root path: \/templates\/README\.md/)
+})
+
+test('does not close a top-level fence with a quoted fence line', t => {
+  const result = check(t, '```md\n> ```\n[Example][ref]\n```\n\n[ref]: /templates/README.md')
+  assert.equal(result.status, 0, result.stderr)
+})
