@@ -33,7 +33,7 @@ const themeLabel=()=>document.documentElement.dataset.theme==='dark'?'切换到�
 try{document.documentElement.dataset.theme=localStorage.getItem('aa-theme')||'light'}catch{}
 function frame(){
  $('header').innerHTML=`<div class="container bar">${brand}<nav>${[['home','首页'],['learn','学习路线'],['templates','架构模板'],['cases','实战案例']].map(([key,t])=>`<a href="#${key}" ${page===key||key==='cases'&&page==='case'?'aria-current="page"':''}>${t}</a>`).join('')}</nav>
- <div class="tools"><button class="search" data-do="search" aria-label="搜索目录">${icon('search',16)}<span>搜索内容</span><kbd>⌘ K</kbd></button><a class="tool locale" href="${typeof englishHref==='function'?englishHref():original('/en/')}" aria-label="English">EN</a><button class="tool" data-do="theme" aria-label="${themeLabel()}" aria-pressed="${document.documentElement.dataset.theme==='dark'}">${icon(theme(),19)}</button><a class="tool git" href="${github}" aria-label="GitHub" target="_blank" rel="noopener">${icon('github',20)}</a><button class="tool mobile" data-do="menu" aria-label="导航菜单" aria-expanded="false">${icon('menu',22)}</button></div></div>`
+ <div class="tools"><button class="search" data-do="search" aria-label="搜索目录">${icon('search',16)}<span>搜索目录</span><kbd>⌘ K</kbd></button><a class="tool locale" href="${typeof englishHref==='function'?englishHref():original('/en/')}" aria-label="English">EN</a><button class="tool" data-do="theme" aria-label="${themeLabel()}" aria-pressed="${document.documentElement.dataset.theme==='dark'}">${icon(theme(),19)}</button><a class="tool git" href="${github}" aria-label="GitHub" target="_blank" rel="noopener">${icon('github',20)}</a><button class="tool mobile" data-do="menu" aria-label="导航菜单" aria-expanded="false">${icon('menu',22)}</button></div></div>`
  $('footer').innerHTML=`<div class="container bar">${brand}<div><a href="${original('/tutorial/README')}">完整文档</a><a href="https://github.com/study8677/architecture-copilot" target="_blank" rel="noopener">AI 架构副驾 ${icon('arrow-up-right',15)}</a><a href="${github}" target="_blank" rel="noopener">GitHub ${icon('arrow-up-right',15)}</a></div></div>`
 }
 function tiles(items){
@@ -168,8 +168,9 @@ function nodeSheet(){
 }
 
 function search(){
- dialog.classList.remove('sheet');dialog.setAttribute('aria-label','内容搜索')
- dialog.innerHTML=`<div class="field">${icon('search')}<input id="query" placeholder="搜索模板、教程和案例" aria-label="搜索模板、教程和案例"><button class="tool" data-do="close" aria-label="关闭">${icon('x')}</button></div><div class="results"></div>`
+ dialog.classList.remove('sheet');dialog.setAttribute('aria-label','目录搜索')
+ dialog.innerHTML=`<div class="field">${icon('search')}<input id="query" placeholder="搜索目录：模板、教程、案例" aria-label="搜索目录：模板、教程、案例"><button class="tool" data-do="close" aria-label="关闭">${icon('x')}</button></div><div class="results"></div>
+ <div class="searchHandoff">${icon('book-open',15)}<span>目录搜索只匹配标题与简介。</span><a href="${original('/tutorial/README')}">到文档页全文搜索${icon('arrow-up-right',14)}</a></div>`
  dialog.showModal();$('#query').focus();results()
 }
 function results(){
@@ -178,7 +179,7 @@ function results(){
  $('.results').innerHTML=pool.filter(t=>match(t,q)).map(t=>{
  const i=cases.indexOf(t),si=i>=0?caseScene(t):-1,lab=si>=0
  return `<a href="${lab?sceneUrl(si,1,''):doc(t.link)}"><small>${t.slug?'模板':i>=0?'案例':'教程'}</small>${t.name||t.text}${icon(lab?'arrow-right':'arrow-up-right',16)}</a>`
- }).join('')||'<p>无匹配内容，请换一个关键词。</p>'
+ }).join('')||'<p>目录中没有匹配项。正文关键词请用文档页的全文搜索。</p>'
 }
 const observer=new ResizeObserver(draw)
 function render(){
