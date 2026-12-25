@@ -13,7 +13,7 @@ const stub=new Proxy(function(){},{
 function reader(section=''){
   const state={activeElement:'initial',url:null,scrolls:[],focuses:[]}
   const attrs=new Map()
-  const headings=['first-section','第二节'].map(id=>{
+  const headings=['first-section','第二节','diagram-1','diagram-2'].map(id=>{
     const attributes=new Map()
     attrs.set(id,attributes)
     return {
@@ -46,8 +46,8 @@ function reader(section=''){
   context.fillReader({body:''},'/templates/demo/README',section,undefined)
   return {
     state,attrs,scroll:()=>onScroll(),
-    click(id,options={},inToc=true){
-      const link={dataset:{jump:id},closest:selector=>inToc&&selector==='.toc'?toc:null}
+    click(id,options={},within='.toc'){
+      const link={dataset:{jump:id},closest:selector=>selector.split(',').includes(within)?toc:null}
       state.activeElement='link:'+id
       let prevented=false
       onClick({...options,target:{closest:()=>link},preventDefault:()=>prevented=true})
@@ -90,7 +90,21 @@ test('initial deep links, passive scrolling and non-TOC jumps do not steal focus
   assert.equal(r.state.url,null)
   r.scroll()
   assert.equal(r.state.activeElement,'initial')
-  assert.equal(r.click('first-section',{detail:0},false),true)
+  assert.equal(r.click('first-section',{detail:0},null),true)
   assert.equal(r.state.activeElement,'link:first-section')
   assert.equal(r.state.focuses.length,0)
+})
+
+test('keyboard activation in the diagram index focuses the chosen figure',()=>{
+  const r=reader()
+  for(const id of ['diagram-1','diagram-2']){
+    assert.equal(r.click(id,{detail:0},'.results'),true)
+    assert.equal(r.state.url,'#read/templates/demo/'+id)
+    assert.deepEqual(r.state.scrolls.at(-1),[id,'start'])
+    assert.equal(r.state.activeElement,id)
+    assert.equal(r.attrs.get(id).get('tabindex'),'-1')
+  }
+  assert.equal(r.click('diagram-1',{detail:1},'.results'),true)
+  assert.equal(r.state.activeElement,'link:diagram-1')
+  assert.equal(r.state.focuses.length,2)
 })

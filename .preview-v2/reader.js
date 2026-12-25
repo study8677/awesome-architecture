@@ -156,12 +156,12 @@ function resetReader(){
  readerClickState=null
  document.body.classList.remove('reading')
 }
-function scrollToHeading(id,focusHeading=false){
+function scrollToHeading(id,focusTarget=false){
  const h=document.getElementById(id)
  if(!h)return
  h.scrollIntoView({block:'start'})
- if(focusHeading){
-  // Start the next keyboard navigation from the heading, without a new tab stop.
+ if(focusTarget){
+  // Start the next keyboard navigation from the heading or figure, without a new tab stop.
   if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1')
   h.focus({preventScroll:true})
  }
@@ -176,7 +176,7 @@ function bindReaderClicks(path,signal,getFigures){
   if(jump){
    dialog.close()
    history.replaceState(null,'',readerLink(path)+'/'+encodeURIComponent(jump))
-   scrollToHeading(jump,e.detail===0&&Boolean(el.closest('.toc')))
+   scrollToHeading(jump,e.detail===0&&Boolean(el.closest('.toc,.results')))
   }else if(reader==='diagrams'){
    const figures=getFigures()
    if(!figures.length)return
