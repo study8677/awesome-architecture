@@ -61,14 +61,14 @@ function reader(codes=['code']){
   const story={replaceChildren(){},setAttribute(){},querySelectorAll:()=>[]}
   const document={
     documentElement:{dataset:{}},head:{appendChild(){}},
-    addEventListener(){},querySelector:()=>null,
+    addEventListener(){},querySelector:()=>null,querySelectorAll:()=>[],
     createElement:createEl
   }
   const context=vm.createContext({
     $:selector=>selector==='.story'?story:['.comments .giscus','.comments__annotate'].includes(selector)?null:stub,
     $$:()=>[],icon,dialog:stub,window:stub,
     localStorage:stub,sessionStorage:stub,URL,AbortController,scrollY:0,innerHeight:0,
-    console:{error:()=>{}},navigator:{clipboard},setTimeout,clearTimeout,
+    console:{error:()=>{}},navigator:{clipboard},setTimeout,clearTimeout,catalog:{alternates:{}},
     document,location:{hash:''},history:{replaceState:()=>{}}
   })
   vm.runInContext(source,context)

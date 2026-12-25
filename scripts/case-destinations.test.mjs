@@ -157,7 +157,7 @@ function readerSetup(rows = cases) {
       documentElement: stub,
       head: stub,
       addEventListener() {},
-      querySelector: () => stub,
+      querySelector: () => stub, querySelectorAll: () => [],
       createElement: () => stub,
       getElementById: () => null,
     },

@@ -55,7 +55,7 @@ function createContext() {
       documentElement: stub,
       head: stub,
       addEventListener: () => {},
-      querySelector: () => stub,
+      querySelector: () => stub, querySelectorAll: () => [],
       createElement: () => stub,
       getElementById: () => null,
     },

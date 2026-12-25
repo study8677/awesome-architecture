@@ -32,14 +32,14 @@ function reader(section=''){
   const toc={children:links,append:link=>links.push(link)}
   let onClick,onScroll
   const document={
-    querySelector:()=>stub,createElement:()=>stub,documentElement:stub,head:stub,
+    querySelector:()=>stub,querySelectorAll:()=>[],createElement:()=>stub,documentElement:stub,head:stub,
     getElementById:id=>headings.find(h=>h.id===id),
     addEventListener:(event,fn)=>{if(event==='click')onClick=fn}
   }
   const context=vm.createContext({
     $:selector=>selector==='.toc'?toc:stub,$$:()=>headings,icon:()=>'',dialog:stub,
     window:{addEventListener:(event,fn)=>{if(event==='scroll')onScroll=fn}},
-    localStorage:stub,sessionStorage:stub,URL,scrollY:0,innerHeight:800,
+    localStorage:stub,sessionStorage:stub,URL,scrollY:0,innerHeight:800,catalog:{alternates:{}},
     document,location:{hash:''},history:{replaceState:(_,__,url)=>state.url=url}
   })
   vm.runInContext(source,context)

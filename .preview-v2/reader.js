@@ -32,6 +32,14 @@ function setCanonicalMetadata(path){
   document.head.appendChild(link)
  }
  link.href=href
+ document.querySelectorAll('link[rel="alternate"][hreflang]').forEach(alternate=>alternate.remove())
+ for(const alternate of catalog.alternates?.[path||'']||[]){
+  const language=document.createElement('link')
+  language.rel='alternate'
+  language.hreflang=alternate.hreflang
+  language.href=new URL(alternate.href,CANONICAL_SITE).href
+  document.head.appendChild(language)
+ }
  let backlink=document.querySelector('meta[name="giscus:backlink"]')
  if(!backlink){
   backlink=document.createElement('meta')

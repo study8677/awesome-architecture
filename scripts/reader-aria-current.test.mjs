@@ -60,6 +60,7 @@ test('TOC links keep exactly one aria-current="location" matching .here across l
   let onScroll,onClick
   const context=vm.createContext({
     $:selector=>selector==='.toc'?toc:selector==='.readProgress'?bar:selector==='.shelf'?shelf:stub,
+    catalog:{alternates:{}},
     $$:selector=>selector==='.story h2'?headings:[],
     icon:()=>'',
     dialog,
@@ -70,7 +71,7 @@ test('TOC links keep exactly one aria-current="location" matching .here across l
     scrollY:0,
     innerHeight:500,
     document:{
-      querySelector:()=>stub,
+      querySelector:()=>stub,querySelectorAll:()=>[],
       createElement:tag=>tag==='a'?createLink():stub,
       documentElement:{scrollHeight:2000,dataset:{}},
       head:stub,
@@ -189,7 +190,7 @@ test('viewport resize refreshes progress and active section without scrolling an
     document:{
       title:'',
       body:{classList:stub},
-      querySelector:()=>stub,
+      querySelector:()=>stub,querySelectorAll:()=>[],
       createElement:tag=>tag==='a'?createLink():stub,
       documentElement:{scrollHeight:2000,dataset:{}},
       head:stub,

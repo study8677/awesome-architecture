@@ -13,8 +13,8 @@ const stub=new Proxy(function(){},{
 test('modified clicks keep native navigation on TOC links only',()=>{
   let onClick,replaced=0
   const context=vm.createContext({
-    $:()=>stub,$$:()=>[],icon:()=>'',dialog:stub,window:stub,localStorage:stub,sessionStorage:stub,URL,scrollY:0,innerHeight:0,
-    document:{querySelector:()=>stub,createElement:()=>stub,documentElement:stub,head:stub,
+    $:()=>stub,$$:()=>[],icon:()=>'',dialog:stub,window:stub,localStorage:stub,sessionStorage:stub,URL,scrollY:0,innerHeight:0,catalog:{alternates:{}},
+    document:{querySelector:()=>stub,querySelectorAll:()=>[],createElement:()=>stub,documentElement:stub,head:stub,
       getElementById:()=>null,addEventListener:(_,handler)=>onClick=handler},
     location:{hash:''},history:{replaceState:()=>replaced++}
   })
