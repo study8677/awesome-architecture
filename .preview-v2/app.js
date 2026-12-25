@@ -23,12 +23,17 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)')
 let page,scene=0,stage=1,focus='queue',paused=motion.matches,choice=-1
 const current=()=>scenes[scene].stages[stage]
 const sceneUrl=(id=scene,s=stage,n=focus)=>'#case/'+id+'/'+s+'/'+n
+const caseId=item=>item?.id||((item?.link||'').match(/\/cases\/([^/]+)\//)||[])[1]
+const caseScene=item=>scenes.findIndex(s=>s.id===caseId(item))
+const currentCase=()=>cases.find(item=>caseId(item)===scenes[scene]?.id)||cases[scene]
+const readingQuestions={'syncroom-collaboration':'协同编辑时，怎样让离线修改安全合并？','feedstream-content':'大 V 发布内容，应该推给所有粉丝吗？','codepilot-agent':'编码 Agent 应该在哪些操作前等待审批？'}
 const openDoc=(path,title)=>`<a class="inline" href="${doc(path)}">${title}${icon('arrow-up-right',16)}</a>`
 const theme=()=>document.documentElement.dataset.theme==='dark'?'sun':'moon'
+const themeLabel=()=>document.documentElement.dataset.theme==='dark'?'切换到浅色模式':'切换到深色模式'
 try{document.documentElement.dataset.theme=localStorage.getItem('aa-theme')||'light'}catch{}
 function frame(){
  $('header').innerHTML=`<div class="container bar">${brand}<nav>${[['home','首页'],['learn','学习路线'],['templates','架构模板'],['cases','实战案例']].map(([key,t])=>`<a href="#${key}" ${page===key||key==='cases'&&page==='case'?'aria-current="page"':''}>${t}</a>`).join('')}</nav>
- <div class="tools"><button class="search" data-do="search" aria-label="搜索目录">${icon('search',16)}<span>搜索内容</span><kbd>⌘ K</kbd></button><a class="tool locale" href="${typeof englishHref==='function'?englishHref():original('/en/')}" aria-label="English">EN</a><button class="tool" data-do="theme" aria-label="切换深浅色">${icon(theme(),19)}</button><a class="tool git" href="${github}" aria-label="GitHub" target="_blank" rel="noopener">${icon('github',20)}</a><button class="tool mobile" data-do="menu" aria-label="导航菜单" aria-expanded="false">${icon('menu',22)}</button></div></div>`
+ <div class="tools"><button class="search" data-do="search" aria-label="搜索目录">${icon('search',16)}<span>搜索内容</span><kbd>⌘ K</kbd></button><a class="tool locale" href="${typeof englishHref==='function'?englishHref():original('/en/')}" aria-label="English">EN</a><button class="tool" data-do="theme" aria-label="${themeLabel()}" aria-pressed="${document.documentElement.dataset.theme==='dark'}">${icon(theme(),19)}</button><a class="tool git" href="${github}" aria-label="GitHub" target="_blank" rel="noopener">${icon('github',20)}</a><button class="tool mobile" data-do="menu" aria-label="导航菜单" aria-expanded="false">${icon('menu',22)}</button></div></div>`
  $('footer').innerHTML=`<div class="container bar">${brand}<div><a href="${original('/tutorial/README')}">完整文档</a><a href="https://github.com/study8677/architecture-copilot" target="_blank" rel="noopener">AI 架构副驾 ${icon('arrow-up-right',15)}</a><a href="${github}" target="_blank" rel="noopener">GitHub ${icon('arrow-up-right',15)}</a></div></div>`
 }
 function tiles(items){
@@ -39,7 +44,10 @@ function tiles(items){
  }).join('')
 }
 function caseList(count){
- return cases.slice(0,count).map((item,i)=>`<a class="caseRow" href="${scenes[i]?sceneUrl(i,1,scenes[i].stages[1].focus):doc(item.link)}"><span class="num">0${i+1}</span><div><small>${item.text.split(':')[0].split('·')[1]} · ${item.text.split(':')[1]}</small><h3>${scenes[i]?.question||['协同编辑时，怎样让离线修改安全合并？','大 V 发布内容，应该推给所有粉丝吗？','编码 Agent 应该在哪些操作前等待审批？'][i-3]}</h3></div><span class="type">${i<3?'交互推演':'阅读案例'}</span>${icon(i<3?'arrow-right':'arrow-up-right')}</a>`).join('')
+ return cases.slice(0,count).map((item,i)=>{
+  const si=caseScene(item),lab=scenes[si],question=lab?.question||readingQuestions[caseId(item)]||item.text.split(':')[1]
+  return `<a class="caseRow" href="${lab?sceneUrl(si,1,lab.stages[1].focus):doc(item.link)}"><span class="num">0${i+1}</span><div><small>${item.text.split(':')[0].split('·')[1]} · ${item.text.split(':')[1]}</small><h3>${question}</h3></div><span class="type">${lab?'交互推演':'阅读案例'}</span>${icon(lab?'arrow-right':'arrow-up-right')}</a>`
+ }).join('')
 }
 const heading=(title,link,more)=>`<div class="sectionTitle"><h2>${title}</h2><a class="inline" href="#${link}">${more}${icon('arrow-right',17)}</a></div>`
 function home(){
@@ -118,18 +126,18 @@ function syncPause(el=$('[data-do="pause"]')){
  el.setAttribute('aria-label',(paused?'播放':'暂停')+'数据流')
 }
 function casePage(){
- const s=scenes[scene]
- return `<div class="crumb"><a href="#home">首页</a>${icon('chevron-right',14)}<a href="#cases">实战案例</a>${icon('chevron-right',14)}${s.name}</div><div class="sectionTitle"><h2>${s.question}</h2>${openDoc(cases[scene].link,'阅读案例原文')}</div>
+ const s=scenes[scene], c=currentCase()
+ return `<div class="crumb"><a href="#home">首页</a>${icon('chevron-right',14)}<a href="#cases">实战案例</a>${icon('chevron-right',14)}${s.name}</div><div class="sectionTitle"><h2>${s.question}</h2>${openDoc(c?.link||'','阅读案例原文')}</div>
  <div class="lab"><div id="board"></div><aside id="inspector" aria-live="polite"></aside></div>
  <div class="under">教学推演 · 数值为案例估算或设计目标，无实时流量接入。</div>
  <div class="exercise"><div class="eyebrow">${icon('git-branch')} 决策练习</div><h3>${s.quiz}</h3>
  <div class="options">${s.options.map(([t],i)=>`<button data-option="${i}" aria-pressed="false"><b>${'ABC'[i]}</b>${t}</button>`).join('')}</div><div id="answer" aria-live="polite"></div></div>
- <div class="sectionTitle next">${openDoc(lessons[s.chapter-1].link,'相关章节 · '+lessons[s.chapter-1].text)}<a class="inline" href="${sceneUrl((scene+1)%3,1,'')}">下一案例 ${icon('arrow-right')}</a></div>${commentsMarkup(true)}`
+ <div class="sectionTitle next">${openDoc(lessons[s.chapter-1].link,'相关章节 · '+lessons[s.chapter-1].text)}<a class="inline" href="${sceneUrl((scene+1)%scenes.length,1,'')}">下一案例 ${icon('arrow-right')}</a></div>${commentsMarkup(true)}`
 }
 function match(row,q){
  const terms=[row.name,row.desc,row.text,row.slug==='payment-system'?'重复扣款':''].filter(Boolean).join(' ').toLowerCase()
  const tokens=(row.slug||'').split('-')
- return q.toLowerCase().trim().split(/\s+/).every(k=>terms.includes(k)||tokens.some(t=>t.startsWith(k))||row.slug===k)
+ return q.toLowerCase().trim().split(/\s+/).every(k=>terms.includes(k)||tokens.some(t=>t.startsWith(k))||(row.slug||'').startsWith(k))
 }
 function filterTemplates(){
  const q=$('#filter').value.trim(),cat=$('.tabs [aria-pressed=true]').dataset.cat
@@ -142,7 +150,11 @@ function library(){
  <div class="tabs">${Object.entries(categories).map(([k,t])=>`<button data-cat="${k}" aria-pressed="${k==='all'}">${t}</button>`).join('')}<span id="count" role="status" aria-live="polite" aria-atomic="true"></span></div><div class="grid" id="matches"></div>`
 }
 function learn(group){
- return `<h1 class="title">学习路线</h1><div class="lessons">${groups.map((g,i)=>`<details ${i===group?'open':''}><summary><span class="num">0${i+1}</span>${subjects[i]}<small>${g.length} 章</small>${icon('chevron-down')}</summary>${g.map(l=>openDoc(l.link,l.text)).join('')}</details>`).join('')}</div>${commentsMarkup(true)}`
+ return `<h1 class="title">学习路线</h1><div class="lessons">${groups.map((g,i)=>`<details ${i===group?'open':''}><summary><span class="num">0${i+1}</span>${subjects[i]}<small>${g.length} 章</small>${icon('chevron-down')}</summary>${g.map(l=>openDoc(l.link,l.text)).join('')}</details>`).join('')}${topicGroup(group===groups.length)}</div>${commentsMarkup(true)}`
+}
+function topicGroup(open){
+ const topics=catalog.topics
+ return topics.length?`<details ${open?'open':''}><summary><span class="num">T</span>专题<small>${topics.length} 篇</small>${icon('chevron-down')}</summary>${topics.map(t=>openDoc(t.link,t.text)).join('')}</details>`:''
 }
 const dialog=$('dialog')
 function nodeSheet(){
@@ -162,20 +174,22 @@ function search(){
 }
 function results(){
  const q=$('#query').value.trim()
- const pool=q?[...templates,...cases,...lessons,...catalog.topics,...catalog.supplements]:[cases[0],lessons[0],...featuredTemplates]
+ const pool=q?[...templates,...cases,...lessons,...catalog.topics,...catalog.supplements,...catalog.references]:[cases[0],lessons[0],...featuredTemplates]
  $('.results').innerHTML=pool.filter(t=>match(t,q)).map(t=>{
- const i=cases.indexOf(t),lab=i>=0&&i<3
- return `<a href="${lab?sceneUrl(i,1,''):doc(t.link)}"><small>${t.slug?'模板':i>=0?'案例':'教程'}</small>${t.name||t.text}${icon(lab?'arrow-right':'arrow-up-right',16)}</a>`
+ const i=cases.indexOf(t),si=i>=0?caseScene(t):-1,lab=si>=0
+ return `<a href="${lab?sceneUrl(si,1,''):doc(t.link)}"><small>${t.slug?'模板':i>=0?'案例':'教程'}</small>${t.name||t.text}${icon(lab?'arrow-right':'arrow-up-right',16)}</a>`
  }).join('')||'<p>无匹配内容，请换一个关键词。</p>'
 }
 const observer=new ResizeObserver(draw)
 function render(){
  observer.disconnect();dialog.close()
+ $('dialog.flowViewer[open]')?.close()
  resetReader()
  const [route,id,s,k]=location.hash.slice(1).split('/')
  if(route==='read' && openReader(id,s,k))return
  page=['case','templates','learn','cases'].includes(route)?route:'home'
- scene=[0,1,2].includes(+id)?+id:0
+ const sceneIndex=Number.isInteger(+id)&&+id>=0&&+id<scenes.length?+id:scenes.findIndex(s=>s.id===id)
+ scene=sceneIndex>=0?sceneIndex:0
  if(page==='home')scene=0
  stage=page==='case'&&s==='0'?0:1
  focus=current().keys.includes(k)?k:current().focus
@@ -186,26 +200,33 @@ function render(){
  if($('#board')){board();observer.observe($('#board'))}
  if(page==='templates')filterTemplates()
  if(page==='learn')mountComments('/tutorial/README',{withAnnotations:true})
- else if(page==='case')mountComments(cases[scene].link,{withAnnotations:true})
+ else if(page==='case')mountComments(currentCase()?.link||'',{withAnnotations:true})
  else setCanonicalMetadata('')
  document.title=({home:'像架构师一样思考',case:scenes[scene].name,templates:'架构模板',learn:'学习路线',cases:'实战案例'})[page]+' · Awesome Architecture'
  window.scrollTo(0,0)
 }
 document.addEventListener('click',e=>{
  const el=e.target.closest('button,a')
- if(e.target===dialog||el?.tagName==='A')dialog.close()
+ const modified=e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||(typeof e.button==='number'&&e.button!==0)
+ if(e.target===dialog||(el?.tagName==='A'&&!modified))dialog.close()
  if(!el)return
  const d=el.dataset
  if(d.do==='theme'){
   document.documentElement.dataset.theme=theme()==='moon'?'dark':'light'
   try{localStorage.setItem('aa-theme',document.documentElement.dataset.theme)}catch{}
   el.innerHTML=icon(theme(),19)
+  el.setAttribute('aria-label',themeLabel())
+  el.setAttribute('aria-pressed',String(document.documentElement.dataset.theme==='dark'))
   syncCommentsTheme()
  }
  if(d.do==='annotate')toggleAnnotations(d.canonical)
  if(d.do==='search')search()
  if(d.do==='close')dialog.close()
- if(d.do==='menu')el.setAttribute('aria-expanded',$('nav').classList.toggle('show'))
+ if(d.do==='menu'){
+  const open=$('nav').classList.toggle('show')
+  el.setAttribute('aria-expanded',open)
+  if(open)$('nav a').focus()
+ }
  if(d.do==='pause'){paused=!paused;draw();syncPause(el)}
  if(d.stage!==undefined){stage=+d.stage;focus=current().focus;board();$('[data-stage="'+stage+'"]').focus({preventScroll:true})}
  if(d.node){focus=d.node;showNode();if(matchMedia('(max-width:780px)').matches)nodeSheet()}
@@ -215,12 +236,19 @@ document.addEventListener('click',e=>{
   $$('[data-option]').forEach(b=>b.setAttribute('aria-pressed',b===el))
   $('#answer').innerHTML=`<b>${choice===s.best?'案例采用了这个方案':'这个方案的风险'}</b>${s.options[choice][1]}`
  }
- if(el.closest('nav')){$('nav').classList.remove('show');$('.mobile').setAttribute('aria-expanded','false')}
+ if(el.closest('nav')){
+  const nav=$('nav'),toggle=$('.mobile')
+  const sameRoute=nav.classList.contains('show')&&matchMedia('(max-width:780px)').matches&&el.href===location.href
+  nav.classList.remove('show')
+  toggle.setAttribute('aria-expanded','false')
+  if(sameRoute)toggle.focus()
+ }
 })
 document.addEventListener('input',e=>{if(e.target.id==='filter')filterTemplates();if(e.target.id==='query')results()})
 document.addEventListener('keydown',e=>{
- if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!dialog.open)search()}
- if(e.key==='Enter'&&e.target.id==='query')$('.results a')?.click()
+ if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(!dialog.open&&!$('dialog.flowViewer[open]'))search()}
+ // Enter that confirms IME text (Safari reports keyCode 229) is not a search.
+ if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229&&e.target.id==='query')$('.results a')?.click()
  if(e.key==='Escape'&&!dialog.open&&$('nav').classList.contains('show')){
   const toggle=$('.mobile')
   $('nav').classList.remove('show')

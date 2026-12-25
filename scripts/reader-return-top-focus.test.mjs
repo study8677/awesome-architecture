@@ -61,7 +61,7 @@ test('return-to-top resets URL, scrolls to top, and moves focus to article h1 wi
   })
   vm.runInContext(fs.readFileSync(new URL('../.preview-v2/reader.js',import.meta.url),'utf8'),context)
   context.openReader('tutorial','01','sec-2')
-  assert.match(mainHtml,/<h1 tabindex="-1">/,'article heading must have tabindex="-1" to preserve normal tab order')
+  assert.match(mainHtml,/<h1\b[^>]*\btabindex="-1"[^>]*>/,'article heading must have tabindex="-1" to preserve normal tab order')
 
   context.fillReader({body:''},'/tutorial/01','',undefined)
   scrolled=null

@@ -1,14 +1,27 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { createMarkdownRenderer } from 'vitepress'
 
 const previewSrc = readFileSync(new URL('../.preview-v2/preview.mjs', import.meta.url), 'utf8')
 const readerSrc = readFileSync(new URL('../.preview-v2/reader.js', import.meta.url), 'utf8')
 
-function extractVerdicts(source) {
-  return [...source.matchAll(/<DecisionCard\b([\s\S]*?)\/>/g)].map(
-    ([, props]) => props.match(/\bverdict="([^"]*)"/)?.[1] || ''
-  )
+const md = await createMarkdownRenderer('.')
+
+// Run the extraction lines from preview.mjs itself; importing the file would start a build.
+function extractVerdicts(markdown) {
+  const pick = re => {
+    const match = previewSrc.match(re)
+    assert.ok(match, `${re} not found in preview.mjs`)
+    return match[0]
+  }
+  const code = [
+    pick(/function stripFences\([\s\S]*?\n\}/),
+    pick(/const source=.*/),
+    pick(/const verdicts=.*/),
+    'return verdicts',
+  ].join('\n')
+  return new Function('md', 'readFileSync', 'resolve', 'root', 'link', code)(md, () => markdown, () => '', '', '')
 }
 
 function makeButton() {
@@ -52,6 +65,44 @@ test('extracts zero, one, and two distinct verdicts in source order', () => {
     ),
     ['First', 'Second']
   )
+})
+
+test('ignores fenced examples and keeps the order of real cards', () => {
+  const card = verdict => `<DecisionCard title="T" verdict="${verdict}" />`
+  const fenced = (mark, verdict) => `${mark}vue\n${card(verdict)}\n${mark}`
+
+  for (const mark of ['```', '~~~', '````']) {
+    assert.deepEqual(extractVerdicts(fenced(mark, 'Example only')), [])
+    assert.deepEqual(
+      extractVerdicts([
+        fenced(mark, 'Example 1'), card('First'),
+        fenced(mark, 'Example 2'), card('Second'),
+        fenced(mark, 'Example 3'),
+      ].join('\n\n')),
+      ['First', 'Second']
+    )
+  }
+})
+
+test('follows Markdown fence rules around real cards', () => {
+  const example = '<DecisionCard title="T" verdict="Example" />'
+  const real = '<DecisionCard\n  title="T"\n  verdict="Real"\n/>'
+  const cases = {
+    'CRLF line endings': `\`\`\`vue\r\n${example}\r\n\`\`\`\r\n${real}`,
+    'shorter fence inside a longer one': `\`\`\`\`md\n\`\`\`\n${example}\n\`\`\`\n${example}\n\`\`\`\`\n${real}`,
+    'other fence character inside': `~~~md\n\`\`\`\n${example}\n~~~\n${real}`,
+    'fence in a list item': `- \`\`\`vue\n  ${example}\n  \`\`\`\n\n${real}`,
+    'fence in a quote': `> \`\`\`vue\n> ${example}\n> \`\`\`\n\n${real}`,
+    'fence that ends with its quote': `> ~~~vue\n> ${example}\n\n${real}`,
+    'fence that ends with its quote, no blank line': `> \`\`\`vue\n> ${example}\n${real}`,
+    'fence that ends with a nested quote': `> > ~~~vue\n> > ${example}\n> ${real.replaceAll('\n', '\n> ')}`,
+    'fence that ends with its list item': `- ~~~vue\n  ${example}\n\n  ${example}\n\n${real}`,
+    'new fence right after a quote': `> ~~~vue\n> ${example}\n~~~vue\n${example}\n~~~\n${real}`,
+    'inline code that starts with three backticks': `\`\`\`code\`\`\` text\n\n${real}`,
+  }
+  for (const [name, markdown] of Object.entries(cases)) {
+    assert.deepEqual(extractVerdicts(markdown), ['Real'], name)
+  }
 })
 
 test('reader wires distinct verdicts with independent toggles and aria-expanded', () => {

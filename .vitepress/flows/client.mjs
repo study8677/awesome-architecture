@@ -3,6 +3,7 @@
 export function installDiagrams() {
   if (typeof document === 'undefined') return
   const timers = new WeakMap()
+  const copyAttempts = new WeakMap()
   const onClick = async event => {
     const trigger = event.target.closest('button[data-flow]')
     const figure = trigger?.closest('figure.reportFlow')
@@ -40,16 +41,22 @@ export function installDiagrams() {
     }
     if (action === 'copy') {
       const status = figure.querySelector('.flowStatus')
+      // Only the latest copy attempt for this diagram owns its feedback.
+      const attempt = Symbol()
+      copyAttempts.set(figure,attempt)
+      const isCurrent = () => copyAttempts.get(figure) === attempt
       clearTimeout(timers.get(status))
       try {
         await navigator.clipboard.writeText(raw.textContent)
+        if (!isCurrent()) return
         status.textContent = en?'Copied':'已复制原文'
       } catch {
+        if (!isCurrent()) return
         setMode('text')
         raw.focus()
         status.textContent = en?'Select and copy the source':'请手动复制原文'
       }
-      timers.set(status,setTimeout(()=>status.textContent='',1800))
+      timers.set(status,setTimeout(()=>{if(isCurrent())status.textContent=''},1800))
     }
   }
   document.addEventListener('click',onClick)

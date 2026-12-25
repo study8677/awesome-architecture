@@ -16,6 +16,7 @@ function setup(items){
     groups,
     cases:data.zhCases.slice(1),
     topics:data.zhTutorialTraining,
+    references:[],
     supplements:[{slug:'ai-native-organization',cat:'ai',name:'AI 原生组织专题',link:'/templates/ai-native-organization/README'}]
   }
   const element=()=>({innerHTML:'',textContent:'',value:'',classList:{remove(){}},setAttribute(){},focus(){},showModal(){},close(){}})

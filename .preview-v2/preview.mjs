@@ -2,6 +2,7 @@ import { readFileSync, existsSync, writeFileSync, realpathSync, mkdirSync } from
 import { createServer } from 'node:http'
 import { resolve, extname, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createMarkdownRenderer } from 'vitepress'
 import { installDiagrams } from '../.vitepress/flows/client.mjs'
 import * as data from '../.vitepress/data/catalog.ts'
 const root=fileURLToPath(new URL('.',import.meta.url)), dist=resolve(root,'../.vitepress/dist')
@@ -9,14 +10,24 @@ const read=name=>readFileSync(resolve(root,name),'utf8')
 const groups=['zhTutorial','zhTutorialAdvanced','zhTutorialPractice','zhTutorialCollab','zhTutorialStack','zhTutorialOrg'].map(k=>data[k].filter(i=>/^\d\d/.test(i.text)))
 const catalog={groups, templates:data.TEMPLATE_CATALOG.map(t=>({...t.zh,slug:t.slug,cat:t.cat,link:'/templates/'+t.slug+'/README'})),cases:data.zhCases.slice(1)}
 catalog.topics=[...data.zhTutorialTraining]
+// References are searchable but retain their original VitePress pages.
+catalog.references=data.zhTutorial.filter(i=>i.text.startsWith('附录 · '))
 catalog.supplements=[{slug:'ai-native-organization',cat:'ai',name:'AI 原生组织专题',link:'/templates/ai-native-organization/README'}]
 const docs=[...groups.flat(),...catalog.templates,...catalog.cases,...catalog.topics,...catalog.supplements]
 for(const {link} of docs)if(!existsSync(resolve(dist,'.'+link+'.html')))console.warn('Missing local document:',link)
+// Fenced examples render as code, not components, so blank them before reading props from Markdown.
+// VitePress's own parser knows where a fence ends, e.g. together with the quote around it.
+const md=await createMarkdownRenderer(resolve(root,'..'))
+function stripFences(markdown){
+ const lines=markdown.split(/\r?\n/)
+ for(const {type,map} of md.parse(markdown,{}))if(type==='fence')lines.fill('',...map)
+ return lines.join('\n')
+}
 // Keep the original VitePress build intact. Provide only the public article body and quiz data.
 const articles={}
 for(const {link} of docs){
  const html=readFileSync(dist+link+'.html','utf8')
- const source=readFileSync(resolve(root,'..')+link+'.md','utf8')
+ const source=stripFences(readFileSync(resolve(root,'..')+link+'.md','utf8'))
  const content=html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)?.[1]
  if(!content)throw Error('Missing article '+link)
  const body=content.replace(/ data-v-[a-f\d]+/g,'').replace(/<!--.*?-->/g,'')
@@ -34,7 +45,7 @@ function page(standalone=false,metadata='',landing=''){
 return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Awesome Architecture</title>${metadata}
 <style>${read('style.css')}
 ${read('reader.css')}
-${read('../.vitepress/flows/diagrams.css')}</style></head><body><header></header><main>${landing}</main><footer></footer><dialog aria-label="内容搜索"></dialog>
+${read('../.vitepress/flows/diagrams.css')}</style></head><body><a class="readerSkip" href="#reader-title">跳转到正文</a><header></header><main>${landing}</main><footer></footer><dialog aria-label="内容搜索"></dialog>
 <script>const contentDB=${standalone?articleIndex:'null'};const catalog=${JSON.stringify(catalog).replace(/</g,'\\u003c')},icons=${read('../.vitepress/flows/icons.json')};\n${read('scenarios.js')}\n${read('reader.js')}
 ${read('app.js')}
 ;(${installDiagrams.toString()})();</script></body></html>`

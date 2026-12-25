@@ -18,13 +18,13 @@ function walk(folder) {
 }
 function check(path) {
   const fences = [...readFileSync(path,'utf8').replace(/^> ?/gm,'').matchAll(/^```([^\n]*)\n([\s\S]*?)^```\s*$/gm)]
-  if (!fences.length) return
   const specs = specsFor(path) || {}
+  for(const key of Object.keys(specs))assert(fences[key],path+' orphan '+key)
+  if (!fences.length) return
   const signatures = sources[path] = []
   const part = path.slice(0,path.indexOf('/',path.startsWith('en/')?3:0))
   const counts = statistics[part] ||= {diagrams:0, original:0, pages:0}
   counts.pages++
-  for(const key of Object.keys(specs))assert(fences[key],path+' orphan '+key)
   for(const [index,[,lang,raw]] of fences.entries()){
     const key = path+'['+index+']'
     const signature = fingerprint(raw)
