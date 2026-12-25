@@ -2,6 +2,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { missingTemplateSections } from './check-docs-structure.mjs'
+import { languageAlternates, validateAlternateLinks } from '../.vitepress/i18n.mjs'
 
 const ROOT = process.cwd()
 const errors = []
@@ -184,6 +185,18 @@ for (const file of enAllFiles) {
   }
 }
 
+// 5. 语言互链(hreflang)检查:链接只能指向真实页面,且中英两侧必须声明同一对语言
+const pageFiles = [
+  'index.md',
+  ...['tutorial', 'templates', 'cases'].flatMap((section) => walkMd(section)),
+  ...walkMd('en'),
+].filter((file) => file !== 'templates/_TEMPLATE.md')
+const pageSet = new Set(pageFiles)
+const linksByPage = Object.fromEntries(
+  pageFiles.map((file) => [file, languageAlternates(file, (candidate) => pageSet.has(candidate))]),
+)
+errors.push(...validateAlternateLinks(linksByPage, pageFiles))
+
 if (errors.length > 0) {
   console.error(`❌ Documentation check failed with ${errors.length} issue(s):\n`)
   for (const err of errors) {
@@ -191,5 +204,5 @@ if (errors.length > 0) {
   }
   process.exit(1)
 } else {
-  console.log('✅ Documentation check passed: 100% bilingual parity, component parity, 14-section template structure, and clean locale links.')
+  console.log('✅ Documentation check passed: 100% bilingual parity, component parity, 14-section template structure, clean locale links, and reciprocal language alternates.')
 }
