@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import test from 'node:test'
 
-import { CATALOG_FILE, catalogSlugsFrom, checkCatalogRegistration } from './catalog-registration.mjs'
+import { CATALOG_FILE, catalogSlugsFrom, checkCatalogRegistration, stripComments } from './catalog-registration.mjs'
 
 const EXCEPTIONS = ['ai-native-organization']
 const catalog = fs.readFileSync(new URL(`../${CATALOG_FILE}`, import.meta.url), 'utf8')
@@ -64,6 +64,61 @@ test('an unreadable catalog is an error, not a silent pass', () => {
   assert.deepEqual(run({ templateDirs: ['alpha'], catalogSlugs: null }), [
     `[Catalog Registration] Could not read TEMPLATE_CATALOG from ${CATALOG_FILE}`,
   ])
+})
+
+test('a commented-out entry does not count as registered', () => {
+  // 评审场景:整条 ai-chat-product 被注释掉,旧正则仍从注释里读到 slug,检查照样通过。
+  const lines = catalog.split(/\r?\n/)
+  const start = lines.findIndex((line) => line.includes("slug: 'ai-chat-product'")) - 1
+  assert.ok(start > 0, 'the ai-chat-product entry was not found')
+  const end = lines.indexOf('  },', start)
+  assert.ok(end > start, 'the end of the ai-chat-product entry was not found')
+  const commented = lines.map((line, n) => (n >= start && n <= end ? `  //${line}` : line)).join('\n')
+  assert.ok(!catalogSlugsFrom(commented).includes('ai-chat-product'), 'a commented-out slug still counted')
+
+  const blockCommented = [
+    'export const TEMPLATE_CATALOG = [',
+    "  { slug: 'alpha' },",
+    "  /* { slug: 'beta' }, */",
+    "  /* several lines",
+    "     { slug: 'gamma' },",
+    '  */',
+    ']',
+  ].join('\n')
+  assert.deepEqual(catalogSlugsFrom(blockCommented), ['alpha'])
+})
+
+test('a double-quoted or backquoted slug is a real entry', () => {
+  const source = [
+    'export const TEMPLATE_CATALOG = [',
+    '  { slug: "alpha" },',
+    "  { slug: 'beta' },",
+    '  { slug: `gamma` },',
+    ']',
+  ].join('\n')
+  assert.deepEqual(catalogSlugsFrom(source), ['alpha', 'beta', 'gamma'])
+  assert.deepEqual(run({ templateDirs: ['alpha', 'beta', 'gamma'], catalogSlugs: catalogSlugsFrom(source) }), [])
+})
+
+test('a // inside a string is not a comment', () => {
+  // desc 里的链接最常见:天真的注释剥离会把本行后半截吃掉,连带丢掉 slug。
+  const source = [
+    'export const TEMPLATE_CATALOG = [',
+    "  { slug: 'alpha', desc: 'see https://example.com/a' },",
+    '  { slug: "beta", desc: "https://example.com/b" },',
+    ']',
+  ].join('\n')
+  assert.deepEqual(catalogSlugsFrom(source), ['alpha', 'beta'])
+})
+
+test('stripComments keeps the file length and the line breaks', () => {
+  const source = "const a = 1 // note\nconst b = '/* not a comment */'\n/* two\n   lines */\nconst c = 2\n"
+  const stripped = stripComments(source)
+  assert.equal(stripped.length, source.length)
+  assert.equal(stripped.split('\n').length, source.split('\n').length)
+  assert.match(stripped, /const a = 1 {8}\n/)
+  assert.ok(stripped.includes("'/* not a comment */'"))
+  assert.ok(!stripped.includes('two'))
 })
 
 test('several problems at once are all reported', () => {
