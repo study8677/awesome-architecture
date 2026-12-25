@@ -4,6 +4,7 @@ import { resolve, extname, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createMarkdownRenderer } from 'vitepress'
 import { installDiagrams } from '../.vitepress/flows/client.mjs'
+import { languageAlternates } from '../.vitepress/i18n.mjs'
 import * as data from '../.vitepress/data/catalog.ts'
 const root=fileURLToPath(new URL('.',import.meta.url)), dist=resolve(root,'../.vitepress/dist')
 const read=name=>readFileSync(resolve(root,name),'utf8')
@@ -14,6 +15,12 @@ catalog.topics=[...data.zhTutorialTraining]
 catalog.references=data.zhTutorial.filter(i=>i.text.startsWith('附录 · '))
 catalog.supplements=[{slug:'ai-native-organization',cat:'ai',name:'AI 原生组织专题',link:'/templates/ai-native-organization/README'}]
 const docs=[...groups.flat(),...catalog.templates,...catalog.cases,...catalog.topics,...catalog.supplements]
+// Use the same source-file pairing rules as the static VitePress pages.
+const sourceExists=path=>!['README.md','README_en.md','CONTRIBUTING.md','templates/_TEMPLATE.md'].includes(path)&&existsSync(resolve(root,'..',path))
+const metadataPaths=new Set(['', '/tutorial/README', '/templates/README', '/cases/README', ...docs.map(item=>item.link)])
+catalog.alternates=Object.fromEntries([...metadataPaths].map(path=>[
+  path, languageAlternates(path?path.slice(1)+'.md':'index.md',sourceExists)
+]))
 for(const {link} of docs)if(!existsSync(resolve(dist,'.'+link+'.html')))console.warn('Missing local document:',link)
 // Fenced examples render as code, not components, so blank them before reading props from Markdown.
 // VitePress's own parser knows where a fence ends, e.g. together with the quote around it.

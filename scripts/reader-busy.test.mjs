@@ -75,7 +75,7 @@ function reader(headings=[]){
         clickListeners.add(handler)
         signal?.addEventListener('abort',()=>clickListeners.delete(handler),{once:true})
       },
-      querySelector:()=>stub,createElement:tag=>tag==='a'?{href:'',dataset:{},textContent:'',title:'',classList:stub,setAttribute:()=>{},removeAttribute:()=>{}}:stub,
+      querySelector:()=>stub,querySelectorAll:()=>[],createElement:tag=>tag==='a'?{href:'',dataset:{},textContent:'',title:'',classList:stub,setAttribute:()=>{},removeAttribute:()=>{}}:stub,
       getElementById:()=>null}
   })
   vm.runInContext(source,context)

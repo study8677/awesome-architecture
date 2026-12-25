@@ -50,7 +50,7 @@ test('return-to-top resets URL, scrolls to top, and moves focus to article h1 wi
     document:{
       title:'',
       body:{classList:{add:()=>{},remove:()=>{}}},
-      querySelector:sel=>sel==='article h1'?heading:sel==='main'?main:stub,
+      querySelector:sel=>sel==='article h1'?heading:sel==='main'?main:stub,querySelectorAll:()=>[],
       createElement:()=>stub,
       documentElement:stub,
       head:stub,
