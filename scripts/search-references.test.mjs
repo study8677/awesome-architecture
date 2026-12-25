@@ -14,13 +14,13 @@ const fn=(src,name)=>src.match(new RegExp(`^function ${name}\\([^]*?\\n\\}`,'m')
 const siteRoot=new URL('https://example.test/awesome-architecture/')
 const {groups,templates,cases}=catalog
 const lessons=groups.flat()
-const featured=[0,17,4,7,18,9]
+const featuredTemplates=['ai-chat-product','rag-knowledge-base','ecommerce-platform','realtime-chat','ai-agent-platform','payment-system'].map(slug=>templates.find(t=>t.slug===slug))
 function search(query){
  const output={innerHTML:''}
  const $=selector=>selector==='#query'?{value:query}:output
- new Function('catalog','groups','templates','cases','lessons','featured','$','siteRoot','sceneUrl','icon','scenes',
+ new Function('catalog','groups','templates','cases','lessons','featuredTemplates','$','siteRoot','sceneUrl','icon','scenes',
   `${fn(reader,'readerLink')}\n${app.match(/^const original=.*$/m)[0]}\n${app.match(/^const doc=.*$/m)[0]}\n${app.match(/^const caseId=.*$/m)[0]}\n${app.match(/^const caseScene=.*$/m)[0]}\n${fn(app,'match')}\n${fn(app,'results')}\nresults()`
- )(catalog,groups,templates,cases,lessons,featured,$,siteRoot,(id,s,k)=>`#case/${id}/${s}/${k}`,()=> '',scenes)
+ )(catalog,groups,templates,cases,lessons,featuredTemplates,$,siteRoot,(id,s,k)=>`#case/${id}/${s}/${k}`,()=> '',scenes)
  return [...output.innerHTML.matchAll(/<a href="([^"]+)"><small>[^<]*<\/small>([^<]*)<\/a>/g)].map(([,href,title])=>({href,title}))
 }
 
@@ -47,5 +47,5 @@ test('chapter groups, topic and template search, and default suggestions remain 
  assert.equal(lessons.length,40)
  assert.ok(search('T01').some(item=>item.href==='#read/tutorial/T01'))
  assert.ok(search('支付系统').some(item=>item.href==='#read/templates/payment-system'))
- assert.deepEqual(search('').map(item=>item.title),[cases[0],lessons[0],...featured.map(i=>templates[i])].map(item=>item.name||item.text))
+ assert.deepEqual(search('').map(item=>item.title),[cases[0],lessons[0],...featuredTemplates].map(item=>item.name||item.text))
 })

@@ -7,7 +7,15 @@ const original=path=>new URL('.'+path+(path.endsWith('/')?'':'.html'),siteRoot).
 const doc=path=>path==='/tutorial/README'?'#learn':readerLink(path)||original(path)
 const colors=['jade','violet','blue','orange','rose','sky']
 const glyphs='messages-square puzzle globe smartphone shopping-cart panel-top clapperboard message-square-text link credit-card search car file-text cloud bell ticket route book-open-text bot zap database terminal code-xml workflow brain-circuit braces cpu radio network car boxes'.split(' ')
-const featured=[0,17,4,7,18,9]
+const featured=[
+ ['ai-chat-product','messages-square'],
+ ['rag-knowledge-base','book-open-text'],
+ ['ecommerce-platform','shopping-cart'],
+ ['realtime-chat','message-square-text'],
+ ['ai-agent-platform','bot'],
+ ['payment-system','credit-card']
+]
+const featuredTemplates=featured.map(([slug])=>templates.find(t=>t.slug===slug)).filter(Boolean)
 const subjects=['架构思维入门','分布式系统','系统设计实战','AI 协同开发','技术栈选型','AI 原生组织']
 const categories={all:'全部',common:'经典系统',ai:'AI 原生',agent:'编码与 Agent',prompt:'系统提示词',industrial:'工业与嵌入式'}
 const brand=`<a href="#home" class="brand"><b>${icon('layers',24)}</b>Awesome Architecture</a>`
@@ -30,8 +38,9 @@ function frame(){
 }
 function tiles(items){
  return items.map(t=>{
- const i=templates.indexOf(t),c=featured.includes(i)?featured.indexOf(i):i%6
- return `<a class="tile ${colors[c]}" href="${doc(t.link)}"><div class="tileHead"><span class="badge">${icon(glyphs[i],22)}</span><h3>${t.name}</h3>${icon('arrow-up-right',18)}</div><div class="tags">${t.desc.split(' · ').map(s=>`<span>${s}</span>`).join('')}</div></a>`
+ const i=templates.indexOf(t),f=featured.findIndex(([slug])=>slug===t.slug),c=f>=0?f:i%6
+ const glyph=f>=0?featured[f][1]:glyphs[i]
+ return `<a class="tile ${colors[c]}" href="${doc(t.link)}"><div class="tileHead"><span class="badge">${icon(glyph,22)}</span><h3>${t.name}</h3>${icon('arrow-up-right',18)}</div><div class="tags">${t.desc.split(' · ').map(s=>`<span>${s}</span>`).join('')}</div></a>`
  }).join('')
 }
 function caseList(count){
@@ -50,7 +59,7 @@ function home(){
  <div class="actions"><a class="primary" id="start" href="${sceneUrl()}">体验架构推演 ${icon('arrow-right',18)}</a><a class="secondary" href="#learn">${icon('book-open',17)} 开始学习</a></div>
  <div class="stats">${[[lessons.length,'章教程','learn'],[templates.length,'个架构模板','templates'],[cases.length,'个实战案例','cases']].map(([n,title,link])=>`<a href="#${link}"><strong>${n}</strong>${title}</a>`).join('')}</div></div>
  <div id="board"></div></div>
- <section>${heading('精选架构模板','templates','查看全部 31 个')}<div class="grid">${tiles(featured.map(i=>templates[i]))}</div></section>
+ <section>${heading('精选架构模板','templates','查看全部 '+templates.length+' 个')}<div class="grid">${tiles(featuredTemplates)}</div></section>
  <section>${heading('实战案例','cases','查看全部案例')}<div class="rows">${caseList(3)}</div></section>
  <section>${heading('学习路线','learn','查看完整路线')}<div class="road">${subjects.map((s,i)=>`<a href="#learn/${i}"><small>0${i+1}</small><b>${s}</b><span>${groups[i].length} 章</span></a>`).join('')}</div></section>`
 }
@@ -165,7 +174,7 @@ function search(){
 }
 function results(){
  const q=$('#query').value.trim()
- const pool=q?[...templates,...cases,...lessons,...catalog.topics,...catalog.supplements,...catalog.references]:[cases[0],lessons[0],...featured.map(i=>templates[i])]
+ const pool=q?[...templates,...cases,...lessons,...catalog.topics,...catalog.supplements,...catalog.references]:[cases[0],lessons[0],...featuredTemplates]
  $('.results').innerHTML=pool.filter(t=>match(t,q)).map(t=>{
  const i=cases.indexOf(t),si=i>=0?caseScene(t):-1,lab=si>=0
  return `<a href="${lab?sceneUrl(si,1,''):doc(t.link)}"><small>${t.slug?'模板':i>=0?'案例':'教程'}</small>${t.name||t.text}${icon(lab?'arrow-right':'arrow-up-right',16)}</a>`
