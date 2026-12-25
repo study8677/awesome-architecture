@@ -1,11 +1,25 @@
 #!/usr/bin/env node
 import fs from 'node:fs'
 import path from 'node:path'
+import { createMarkdownRenderer } from 'vitepress'
 import { missingTemplateSections } from './check-docs-structure.mjs'
 import { languageAlternates, validateAlternateLinks } from '../.vitepress/i18n.mjs'
 
 const ROOT = process.cwd()
 const errors = []
+// Use VitePress's Markdown rules without initializing syntax highlighting.
+const md = await createMarkdownRenderer(ROOT, { highlight: () => '' })
+
+function stripFencedCode(markdown, relativePath) {
+  const lines = markdown.split(/\r?\n/)
+  const tokens = md.parse(markdown, { path: path.join(ROOT, relativePath), relativePath })
+  for (const token of tokens) {
+    if (token.type === 'fence' && token.map) {
+      lines.fill('', token.map[0], token.map[1])
+    }
+  }
+  return lines.join('\n')
+}
 
 function walkMd(dir) {
   const results = []
@@ -38,8 +52,8 @@ for (const section of ['tutorial', 'templates', 'cases']) {
   // 2. 交互组件 (<Quiz> / <DecisionCard>) 数量对齐检查
   for (const f of zhFiles) {
     if (!enSet.has(f)) continue
-    const zhContent = fs.readFileSync(path.join(ROOT, f), 'utf-8')
-    const enContent = fs.readFileSync(path.join(ROOT, 'en', f), 'utf-8')
+    const zhContent = stripFencedCode(fs.readFileSync(path.join(ROOT, f), 'utf-8'), f)
+    const enContent = stripFencedCode(fs.readFileSync(path.join(ROOT, 'en', f), 'utf-8'), `en/${f}`)
 
     const zhQuiz = (zhContent.match(/<Quiz\b/g) || []).length
     const enQuiz = (enContent.match(/<Quiz\b/g) || []).length
