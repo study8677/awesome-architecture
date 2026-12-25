@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs'
 import path from 'node:path'
+import { findQuizAnswerErrors } from './quiz-answers.mjs'
 
 const ROOT = process.cwd()
 const errors = []
@@ -51,6 +52,11 @@ for (const section of ['tutorial', 'templates', 'cases']) {
       errors.push(`[Component Parity] <DecisionCard> count mismatch in ${f}: zh=${zhDc}, en=${enDc}`)
     }
   }
+}
+
+// 2b. Quiz 字面量答案索引范围检查(中英文各自独立)
+for (const f of [...walkMd('tutorial'), ...walkMd('templates'), ...walkMd('cases'), ...walkMd('en')]) {
+  errors.push(...findQuizAnswerErrors(fs.readFileSync(path.join(ROOT, f), 'utf-8'), f))
 }
 
 // 3. 正式架构模板 14 段结构检查
