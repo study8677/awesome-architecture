@@ -293,6 +293,10 @@ function openReader(type,slug,section){
  })
  return true
 }
+function decodeSection(value){
+ try{return decodeURIComponent(value)}
+ catch{return value}
+}
 function fillReader(data,path,section,signal){
  const story=$('.story')
  const fragment=document.createElement('template')
@@ -405,7 +409,7 @@ function fillReader(data,path,section,signal){
  window.addEventListener('scroll',update,{passive:true,signal})
  window.addEventListener('resize',update,{passive:true,signal})
  if(section){
-  scrollToHeading(decodeURIComponent(section))
+  scrollToHeading(decodeSection(section))
   // Don't steal focus if someone has already started navigating the new page.
   if(document.body&&document.activeElement===document.body)resetReaderTabOrder()
  }
