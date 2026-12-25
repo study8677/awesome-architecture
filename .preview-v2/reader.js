@@ -10,7 +10,7 @@ const GISCUS_CONFIG={
 const ANNOTATION_STORAGE_KEY='awesome-arch-annotations-enabled'
 const HYPOTHESIS_SCRIPT_ID='hypothesis-embed-script'
 const GISCUS_RETURN_KEY='aa-giscus-return'
-let readingSession,hypothesisBoundUrl=null,activeReaderPath=null
+let readingSession,hypothesisBoundUrl=null,activeReaderPath=null,readerClickState=null
 
 function canonicalDocUrl(path){
  if(!path)return CANONICAL_SITE
@@ -145,7 +145,59 @@ function resetReader(){
  readingSession?.abort()
  readingSession=null
  activeReaderPath=null
+ readerClickState=null
  document.body.classList.remove('reading')
+}
+function scrollToHeading(id,focusHeading=false){
+ const h=document.getElementById(id)
+ if(!h)return
+ h.scrollIntoView({block:'start'})
+ if(focusHeading){
+  // Start the next keyboard navigation from the heading, without a new tab stop.
+  if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1')
+  h.focus({preventScroll:true})
+ }
+}
+function bindReaderClicks(path,signal,getFigures){
+ document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-reader],[data-jump]')
+  if(!el||el.disabled)return
+  const {reader,jump}=el.dataset
+  if(jump&&(e.ctrlKey||e.metaKey||e.shiftKey)&&el.closest('.toc'))return
+  e.preventDefault()
+  if(jump){
+   dialog.close()
+   history.replaceState(null,'',readerLink(path)+'/'+encodeURIComponent(jump))
+   scrollToHeading(jump,e.detail===0&&Boolean(el.closest('.toc')))
+  }else if(reader==='diagrams'){
+   const figures=getFigures()
+   if(!figures.length)return
+   dialog.classList.remove('sheet')
+   dialog.setAttribute('aria-label','本页图解')
+   dialog.innerHTML=`<div class="indexHead"><strong>本页图解</strong><button class="tool" data-do="close" aria-label="关闭">${icon('x')}</button></div><div class="results"></div>`
+   for(const [i,figure] of figures.entries()){
+    const a=document.createElement('a')
+    a.href=readerLink(path)+'/'+figure.id
+    a.dataset.jump=figure.id
+    const n=document.createElement('small')
+    n.textContent=String(i+1).padStart(2,'0')
+    a.append(n,figure.querySelector('figcaption strong').textContent)
+    $('.results').append(a)
+   }
+   dialog.showModal()
+  }else if(reader==='top'){
+   history.replaceState(null,'',readerLink(path))
+   window.scrollTo(0,0)
+   $('article h1')?.focus({preventScroll:true})
+  }else{
+   const toc=$('.toc')
+   if(reader==='outline'&&!toc?.children?.length)return
+   const label=reader==='shelf'?'同类文章':'本页目录'
+   dialog.classList.add('sheet');dialog.setAttribute('aria-label',label)
+   dialog.innerHTML=`<div class="rDrawer"><button class="tool" data-do="close" aria-label="关闭">${icon('x')}</button><strong>${label}</strong>${reader==='shelf'?$('.shelf').innerHTML:toc.outerHTML}</div>`
+   dialog.showModal()
+  }
+ },{signal})
 }
 function readerLabel(item){
  return item.name||item.text.replace(/^\d+ · /,'').replace(/^[A-Za-z]+:/,'')
@@ -191,7 +243,7 @@ function openReader(type,slug,section){
  <article>
  <div class="rTop"><div class="crumb"><a href="#home">首页</a>${icon('chevron-right',14)}<a href="#${route}">${label}</a>${icon('chevron-right',14)}${trail}</div>
  <a class="source" target="_blank" rel="noopener" href="${original(active.link)}">原版页面 ${icon('arrow-up-right',14)}</a></div>
- <div class="readTools"><button data-reader="shelf">${icon('library-big',16)} 同类文章</button><button data-reader="outline">${icon('list-ordered',16)} 本页目录</button></div>
+ <div class="readTools"><button data-reader="shelf">${icon('library-big',16)} 同类文章</button><button data-reader="outline" disabled>${icon('list-ordered',16)} 本页目录</button></div>
  <div class="byline"><b>${meta}</b><span id="estimate"></span>${intro}</div>
  <h1 id="reader-title" tabindex="-1">${title}</h1>
  <div class="story" aria-busy="true">正在载入正文…</div>
@@ -214,6 +266,9 @@ function openReader(type,slug,section){
  if(currentLink.offsetTop>window.innerHeight*.6) $('.shelf').scrollTop=currentLink.offsetTop-170
  const path=active.link
  setCanonicalMetadata(path)
+ // Keep shelf and return-to-top usable before or without a loaded article body.
+ const clickState=readerClickState={path,signal:session.signal,figures:[]}
+ bindReaderClicks(path,session.signal,()=>clickState.figures)
  const source=contentDB?Promise.resolve(contentDB[path]):fetch(new URL('articles'+path+'.json',siteRoot),{signal:session.signal}).then(r=>{
    if(!r.ok)throw Error('article unavailable')
    return r.json()
@@ -311,6 +366,8 @@ function fillReader(data,path,section,signal){
   b.title=h.textContent.trim()
   toc.append(b)
  }
+ const outlineButton=$('[data-reader="outline"]')
+ if(outlineButton)outlineButton.disabled=!headings.length
  const figures=Array.from(story.querySelectorAll('figure.reportFlow'))
  if(figures.length){
   const entry=document.createElement('button')
@@ -332,55 +389,15 @@ function fillReader(data,path,section,signal){
   })
   bar.style.width=Math.min(100,100*scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight))+'%'
  }
- function move(id,focusHeading=false){
-  const h=document.getElementById(id)
-  if(!h)return
-  h.scrollIntoView({block:'start'})
-  if(focusHeading){
-   // Start the next keyboard navigation from the heading, without a new tab stop.
-   if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1')
-   h.focus({preventScroll:true})
-  }
+ if(readerClickState&&readerClickState.path===path&&(!signal||signal===readerClickState.signal)){
+  readerClickState.figures=figures
+ }else{
+  bindReaderClicks(path,signal,()=>figures)
  }
- document.addEventListener('click',e=>{
-  const el=e.target.closest('[data-reader],[data-jump]')
-  if(!el)return
-  const {reader,jump}=el.dataset
-  if(jump&&(e.ctrlKey||e.metaKey||e.shiftKey)&&el.closest('.toc'))return
-  e.preventDefault()
-  if(jump){
-   dialog.close()
-   history.replaceState(null,'',readerLink(path)+'/'+encodeURIComponent(jump))
-   move(jump,e.detail===0&&Boolean(el.closest('.toc')))
-  }else if(reader==='diagrams'){
-   dialog.classList.remove('sheet')
-   dialog.setAttribute('aria-label','本页图解')
-   dialog.innerHTML=`<div class="indexHead"><strong>本页图解</strong><button class="tool" data-do="close" aria-label="关闭">${icon('x')}</button></div><div class="results"></div>`
-   for(const [i,figure] of figures.entries()){
-    const a=document.createElement('a')
-    a.href=readerLink(path)+'/'+figure.id
-    a.dataset.jump=figure.id
-    const n=document.createElement('small')
-    n.textContent=String(i+1).padStart(2,'0')
-    a.append(n,figure.querySelector('figcaption strong').textContent)
-    $('.results').append(a)
-   }
-   dialog.showModal()
-  }else if(reader==='top'){
-   history.replaceState(null,'',readerLink(path))
-   window.scrollTo(0,0)
-   $('article h1')?.focus({preventScroll:true})
-  }else{
-   const label=reader==='shelf'?'同类文章':'本页目录'
-   dialog.classList.add('sheet');dialog.setAttribute('aria-label',label)
-   dialog.innerHTML=`<div class="rDrawer"><button class="tool" data-do="close" aria-label="关闭">${icon('x')}</button><strong>${label}</strong>${reader==='shelf'?$('.shelf').innerHTML:toc.outerHTML}</div>`
-   dialog.showModal()
-  }
- },{signal})
  window.addEventListener('scroll',update,{passive:true,signal})
  window.addEventListener('resize',update,{passive:true,signal})
  if(section){
-  move(decodeURIComponent(section))
+  scrollToHeading(decodeURIComponent(section))
   // Don't steal focus if someone has already started navigating the new page.
   if(document.body&&document.activeElement===document.body)resetReaderTabOrder()
  }

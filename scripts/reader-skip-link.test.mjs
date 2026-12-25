@@ -47,7 +47,8 @@ function reader(){
     frame:()=>{},doc:link=>link,original:link=>'https://example.test'+link,sceneUrl:()=>'',location,
     fetch:()=>new Promise(resolve=>requests.push(resolve)),
     document:{title:'',body:{classList:{add:name=>classes.add(name),remove:name=>classes.delete(name)}},
-      documentElement:stub,head:stub,querySelector:()=>stub,createElement:()=>stub,getElementById:()=>null},
+      documentElement:stub,head:stub,querySelector:()=>stub,createElement:()=>stub,getElementById:()=>null,
+      addEventListener:()=>{}},
     history:{replaceState:(_,__,hash)=>location.hash=hash}
   })
   vm.runInContext(source,context)
