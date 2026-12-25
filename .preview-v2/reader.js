@@ -163,7 +163,7 @@ function bindReaderClicks(path,signal,getFigures){
   const el=e.target.closest('[data-reader],[data-jump]')
   if(!el||el.disabled)return
   const {reader,jump}=el.dataset
-  if(jump&&(e.ctrlKey||e.metaKey||e.shiftKey)&&el.closest('.toc'))return
+  if(jump&&(e.ctrlKey||e.metaKey||e.shiftKey)&&el.closest('.toc,.results'))return
   e.preventDefault()
   if(jump){
    dialog.close()

@@ -47,7 +47,7 @@ function reader(section=''){
   return {
     state,attrs,scroll:()=>onScroll(),
     click(id,options={},inToc=true){
-      const link={dataset:{jump:id},closest:selector=>inToc&&selector==='.toc'?toc:null}
+      const link={dataset:{jump:id},closest:selector=>inToc&&selector.split(',').map(s=>s.trim()).includes('.toc')?toc:null}
       state.activeElement='link:'+id
       let prevented=false
       onClick({...options,target:{closest:()=>link},preventDefault:()=>prevented=true})
