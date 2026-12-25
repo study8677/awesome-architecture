@@ -11,7 +11,7 @@ const stub=new Proxy(function(){},{
 const source=fs.readFileSync(new URL('../.preview-v2/reader.js',import.meta.url),'utf8')
 const settle=()=>new Promise(resolve=>setImmediate(resolve))
 
-function reader(headings=[]){
+function reader(headings=[],elementsById={}){
   const clickListeners=new Set()
   const requests=[]
   let story,mainHtml='',shelfHtml='',tocLinks=[],outlineButton,activeHeadings=[]
@@ -76,7 +76,7 @@ function reader(headings=[]){
         signal?.addEventListener('abort',()=>clickListeners.delete(handler),{once:true})
       },
       querySelector:()=>stub,querySelectorAll:()=>[],createElement:tag=>tag==='a'?{href:'',dataset:{},textContent:'',title:'',classList:stub,setAttribute:()=>{},removeAttribute:()=>{}}:stub,
-      getElementById:()=>null}
+      getElementById:id=>elementsById[id]??null}
   })
   vm.runInContext(source,context)
   const click=el=>{
@@ -90,12 +90,12 @@ function reader(headings=[]){
     dialogState,
     get mainHtml(){return mainHtml},
     get outlineButton(){return outlineButton},
-    open(slug,articleHeadings=headings){
+    open(slug,articleHeadings=headings,section=''){
       const {state,node}=newStory()
       context.resetReader()
       story={node}
       activeHeadings=articleHeadings
-      assert.equal(context.openReader('templates',slug,''),true)
+      assert.equal(context.openReader('templates',slug,section),true)
       return state
     },
     leave:()=>context.resetReader(),
@@ -216,4 +216,44 @@ test('navigating away from a pending request removes old controls and keeps the 
   assert.equal(r2.outlineButton.disabled,true)
   assert.equal(r2.clickOutline(),false)
   assert.equal(r2.dialogState.open,1)
+})
+
+test('a truncated section fragment keeps the article visible, clears busy state, and initializes navigation',async()=>{
+  const scrolled=[]
+  const r=reader(sampleHeadings,{overview:{scrollIntoView:opts=>scrolled.push(opts)}})
+  const story=r.open('one',sampleHeadings,'%E4%B8')
+  r.requests[0].resolve(article)
+  await settle()
+  assert.deepEqual(story,{busy:'false',html:'',filled:true})
+  assert.deepEqual(scrolled,[])
+  assert.equal(r.outlineButton.disabled,false)
+  assert.equal(r.clickOutline(),true)
+  assert.equal(r.dialogState.open,1)
+})
+
+test('valid encoded heading jumps scroll to the target heading and unknown headings leave navigation intact',async()=>{
+  const scrolled=[]
+  const target={scrollIntoView:opts=>scrolled.push(opts?.block)}
+  const headings=[{id:'中',textContent:'一、中',getBoundingClientRect:()=>({top:80})}]
+  const r=reader(headings,{'中':target})
+
+  const valid=r.open('one',headings,'%E4%B8%AD')
+  r.requests[0].resolve(article)
+  await settle()
+  assert.deepEqual(valid,{busy:'false',html:'',filled:true})
+  assert.deepEqual(scrolled,['start'])
+
+  const unknown=r.open('two',headings,'missing-section')
+  r.requests[1].resolve(article)
+  await settle()
+  assert.deepEqual(unknown,{busy:'false',html:'',filled:true})
+  assert.equal(scrolled.length,1)
+})
+
+test('genuine fetch failure with a malformed section fragment still shows the fallback link',async()=>{
+  const r=reader(),story=r.open('one',sampleHeadings,'%E4%B8')
+  r.requests[0].reject(new Error('offline'))
+  await settle()
+  assert.match(story.html,/href="https:\/\/example\.test\/original\/templates\/one"/)
+  assert.equal(story.busy,'false')
 })
