@@ -36,6 +36,22 @@ test('catalogSlugsFrom skips the interface field and reads only the array', () =
   assert.equal(catalogSlugsFrom('const other = 1'), null)
 })
 
+test('catalogSlugsFrom takes the array after `=`, not the one in the type', () => {
+  // `TemplateCatalogItem[]` 里也有一对括号,从声明处直接找 `[` 会先撞上它。
+  const typed = 'export const TEMPLATE_CATALOG: TemplateCatalogItem[] = [{ slug: "alpha" }]'
+  assert.deepEqual(catalogSlugsFrom(typed), ['alpha'])
+  // 结尾按括号配对找,所以 `]` 不必单独占一行,数组之后的内容也读不进来。
+  const inline = "const TEMPLATE_CATALOG = [{ slug: 'alpha', tags: ['x'] }]; const other = [{ slug: 'nope' }]"
+  assert.deepEqual(catalogSlugsFrom(inline), ['alpha'])
+  assert.equal(catalogSlugsFrom('const TEMPLATE_CATALOG = [{ slug: "alpha" }'), null)
+})
+
+test('a missing catalog is an error only when there are templates to register', () => {
+  // check-docs.mjs 的引用式链接测试在只有 en/ 的临时目录里跑,那里没有 catalog.ts。
+  assert.deepEqual(run({ templateDirs: [], catalogSlugs: null }), [])
+  assert.deepEqual(run({ templateDirs: EXCEPTIONS, catalogSlugs: null }), [])
+})
+
 test('a template without a catalog entry is reported', () => {
   // 正是这个合成场景漏过了旧检查:双语齐全、14 段齐全,但没注册。
   const errors = run({ templateDirs: ['alpha', 'synthetic-system'], catalogSlugs: ['alpha'] })
@@ -69,7 +85,9 @@ test('an unreadable catalog is an error, not a silent pass', () => {
 test('a commented-out entry does not count as registered', () => {
   // 评审场景:整条 ai-chat-product 被注释掉,旧正则仍从注释里读到 slug,检查照样通过。
   const lines = catalog.split(/\r?\n/)
-  const start = lines.findIndex((line) => line.includes("slug: 'ai-chat-product'")) - 1
+  // 引号写法不该影响定位:catalog.ts 把 slug 改成双引号时这条测试也得照常跑。
+  const slugLine = /slug:\s*(?:'ai-chat-product'|"ai-chat-product"|`ai-chat-product`)/
+  const start = lines.findIndex((line) => slugLine.test(line)) - 1
   assert.ok(start > 0, 'the ai-chat-product entry was not found')
   const end = lines.indexOf('  },', start)
   assert.ok(end > start, 'the end of the ai-chat-product entry was not found')
