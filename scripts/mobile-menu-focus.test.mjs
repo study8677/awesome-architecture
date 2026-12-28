@@ -58,6 +58,7 @@ function mobileMenu({ desktop = false } = {}) {
   toggle.focus()
   return {
     state, attrs, link, toggle, location,
+    clickLink: init => listeners.click({ target: link, ...init }),
     // A focused button turns Enter and Space into a click unless keydown is cancelled.
     press(key) {
       let cancelled = false
@@ -109,6 +110,23 @@ test('Enter on the currently open route closes the mobile menu and returns focus
   assert.equal(menu.state.shown, false)
   assert.equal(menu.attrs['aria-expanded'], 'false')
   assert.equal(menu.state.focus, menu.toggle)
+})
+
+test('opening a link elsewhere keeps the mobile menu and its keyboard focus in the original tab', () => {
+  for (const hash of ['#home', '#learn']) {
+    for (const init of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+      const menu = mobileMenu()
+      menu.link.href = new URL(hash, menu.location.href).href
+      menu.press('Enter')
+      menu.clickLink(init)
+
+      assert.equal(menu.state.shown, true)
+      assert.equal(menu.attrs['aria-expanded'], 'true')
+      assert.equal(menu.state.focus, menu.link)
+      menu.press('Escape')
+      assert.equal(menu.state.focus, menu.toggle)
+    }
+  }
 })
 
 test('a different route closes the mobile menu without restoring focus to the current toggle', () => {
