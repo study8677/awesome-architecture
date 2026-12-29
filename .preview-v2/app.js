@@ -237,7 +237,7 @@ document.addEventListener('click',e=>{
   $$('[data-option]').forEach(b=>b.setAttribute('aria-pressed',b===el))
   $('#answer').innerHTML=`<b>${choice===s.best?'案例采用了这个方案':'这个方案的风险'}</b>${s.options[choice][1]}`
  }
- if(el.closest('nav')){
+ if(!modified&&el.closest('nav')){
   const nav=$('nav'),toggle=$('.mobile')
   const sameRoute=nav.classList.contains('show')&&matchMedia('(max-width:780px)').matches&&el.href===location.href
   nav.classList.remove('show')
