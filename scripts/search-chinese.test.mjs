@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import test from 'node:test'
 import { resolveConfig } from 'vitepress'
 
 // MiniSearch is a dependency of VitePress, so resolve the copy VitePress uses.
-const { default: MiniSearch } = await import(createRequire(import.meta.resolve('vitepress')).resolve('minisearch'))
+const miniSearchPath = createRequire(import.meta.resolve('vitepress')).resolve('minisearch')
+const { default: MiniSearch } = await import(pathToFileURL(miniSearchPath).href)
 const { site } = await resolveConfig(fileURLToPath(new URL('..', import.meta.url)), 'build', 'production')
 const configured = site.themeConfig.search.options?.miniSearch?.options
 
