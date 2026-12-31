@@ -154,3 +154,5 @@ section{padding-top:32px}.pitch h1{font-size:60px}
 .tools .locale{font-size:13px;font-weight:600;color:var(--muted)}
 @media(max-width:390px){.brand{font-size:14px}.tools .tool{width:27px}.search{padding:4px}.bar .brand{letter-spacing:-.85px}}
 @media(max-width:340px){.brand b{display:none}.tools{gap:0}}
+
+.supplements{margin-top:34px}.supplements h2{font-size:20px;margin:0 0 14px}
