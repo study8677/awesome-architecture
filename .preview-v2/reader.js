@@ -391,6 +391,8 @@ function fillReader(data,path,section,signal){
  const links=Array.from(toc.children)
  const bar=$('.readProgress')
  function update(){
+  const maxScroll=document.documentElement.scrollHeight-innerHeight
+  const scrollable=maxScroll>3
   const atEnd=scrollY+innerHeight>=document.documentElement.scrollHeight-3
   const index=atEnd?headings.length-1:Math.max(0,headings.findLastIndex(h=>h.getBoundingClientRect().top<135))
   links.forEach((l,i)=>{
@@ -399,7 +401,8 @@ function fillReader(data,path,section,signal){
    if(here)l.setAttribute('aria-current','location')
    else l.removeAttribute('aria-current')
   })
-  bar.style.width=Math.min(100,100*scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight))+'%'
+  bar.style.display=scrollable?'':'none'
+  bar.style.width=Math.min(100,100*scrollY/Math.max(1,maxScroll))+'%'
  }
  if(readerClickState&&readerClickState.path===path&&(!signal||signal===readerClickState.signal)){
   readerClickState.figures=figures
