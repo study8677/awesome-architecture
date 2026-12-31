@@ -125,14 +125,19 @@ function syncPause(el=$('[data-do="pause"]')){
  el.innerHTML=icon(paused?'play':'pause',15)
  el.setAttribute('aria-label',(paused?'播放':'暂停')+'数据流')
 }
+function nextCaseLink(){
+ if(scene<scenes.length-1)return {href:sceneUrl(scene+1,1,''),label:'下一案例',arrow:'arrow-right'}
+ const next=cases.slice(cases.indexOf(currentCase())+1).find(item=>caseScene(item)<0)
+ return next?{href:doc(next.link),label:'阅读下一案例 · '+next.text.split(':')[0].split('·').pop().trim(),arrow:'arrow-up-right'}:{href:'#cases',label:'查看全部案例',arrow:'arrow-right'}
+}
 function casePage(){
- const s=scenes[scene], c=currentCase()
+ const s=scenes[scene], c=currentCase(), next=nextCaseLink()
  return `<div class="crumb"><a href="#home">首页</a>${icon('chevron-right',14)}<a href="#cases">实战案例</a>${icon('chevron-right',14)}${s.name}</div><div class="sectionTitle"><h2>${s.question}</h2>${openDoc(c?.link||'','阅读案例原文')}</div>
  <div class="lab"><div id="board"></div><aside id="inspector" aria-live="polite"></aside></div>
  <div class="under">教学推演 · 数值为案例估算或设计目标，无实时流量接入。</div>
  <div class="exercise"><div class="eyebrow">${icon('git-branch')} 决策练习</div><h3>${s.quiz}</h3>
  <div class="options">${s.options.map(([t],i)=>`<button data-option="${i}" aria-pressed="false"><b>${'ABC'[i]}</b>${t}</button>`).join('')}</div><div id="answer" aria-live="polite"></div></div>
- <div class="sectionTitle next">${openDoc(lessons[s.chapter-1].link,'相关章节 · '+lessons[s.chapter-1].text)}<a class="inline" href="${sceneUrl((scene+1)%scenes.length,1,'')}">下一案例 ${icon('arrow-right')}</a></div>${commentsMarkup(true)}`
+ <div class="sectionTitle next">${openDoc(lessons[s.chapter-1].link,'相关章节 · '+lessons[s.chapter-1].text)}<a class="inline" href="${next.href}">${next.label} ${icon(next.arrow)}</a></div>${commentsMarkup(true)}`
 }
 function match(row,q){
  const terms=[row.name,row.desc,row.text,row.slug==='payment-system'?'重复扣款':''].filter(Boolean).join(' ').toLowerCase()

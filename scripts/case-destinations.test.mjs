@@ -178,3 +178,27 @@ test('reader lab links resolve by stable case id under reordered cases', () => {
   assert.equal(context.openReader('cases', 'syncroom-collaboration', ''), true)
   assert.doesNotMatch(main.innerHTML, /class="labLink"/)
 })
+
+test('final interactive case leads to reading the next catalog case instead of looping', () => {
+  const ordered = [
+    cases[2],
+    cases[3],
+    cases[4],
+    cases[0],
+    cases[5],
+    cases[6],
+  ]
+  const nextLink = hash => {
+    const { $ } = appSetup(ordered, hash)
+    const nextSection = $('main').innerHTML.match(/<div class="sectionTitle next">([\s\S]*?)<\/div>/)?.[1]
+    assert.ok(nextSection)
+    const links = [...nextSection.matchAll(/<a class="inline" href="([^"]+)">([\s\S]*?)<\/a>/g)]
+    const match = links.at(-1)
+    assert.ok(match)
+    return { href: match[1], label: match[2].replace(/<svg[\s\S]*?<\/svg>/g, '').trim() }
+  }
+
+  assert.deepEqual(nextLink('#case/0/1/queue'), { href: '#case/1/1/', label: '下一案例' })
+  assert.deepEqual(nextLink('#case/1/1/outbox'), { href: '#case/2/1/', label: '下一案例' })
+  assert.deepEqual(nextLink('#case/2/1/mix'), { href: '#read/cases/syncroom-collaboration', label: '阅读下一案例 · SyncRoom' })
+})
