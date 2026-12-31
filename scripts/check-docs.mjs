@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { createMarkdownRenderer } from 'vitepress'
 import { missingTemplateSections } from './check-docs-structure.mjs'
+import { quizAnswerErrors } from './quiz-answers.mjs'
 import { languageAlternates, validateAlternateLinks } from '../.vitepress/i18n.mjs'
 
 import { CATALOG_FILE, catalogSlugsFrom, checkCatalogRegistration } from './catalog-registration.mjs'
@@ -67,6 +68,14 @@ for (const section of ['tutorial', 'templates', 'cases']) {
     const enDc = (enContent.match(/<DecisionCard\b/g) || []).length
     if (zhDc !== enDc) {
       errors.push(`[Component Parity] <DecisionCard> count mismatch in ${f}: zh=${zhDc}, en=${enDc}`)
+    }
+  }
+
+  // 2b. <Quiz> 字面量答案下标必须落在选项范围内（中英各自检查，不要求选项顺序一致）
+  for (const f of [...zhFiles, ...enFiles.map((f) => `en/${f}`)]) {
+    const content = stripFencedCode(fs.readFileSync(path.join(ROOT, f), 'utf-8'), f)
+    for (const { line, answer, count } of quizAnswerErrors(content)) {
+      errors.push(`[Quiz Answer] ${f}:${line} answer=${answer} is out of range for ${count} option(s)`)
     }
   }
 }
