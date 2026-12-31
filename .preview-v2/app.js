@@ -38,9 +38,9 @@ function frame(){
 }
 function tiles(items){
  return items.map(t=>{
- const i=templates.indexOf(t),f=featured.findIndex(([slug])=>slug===t.slug),c=f>=0?f:i%6
- const glyph=f>=0?featured[f][1]:glyphs[i]
- return `<a class="tile ${colors[c]}" href="${doc(t.link)}"><div class="tileHead"><span class="badge">${icon(glyph,22)}</span><h3>${t.name}</h3>${icon('arrow-up-right',18)}</div><div class="tags">${t.desc.split(' · ').map(s=>`<span>${s}</span>`).join('')}</div></a>`
+ const i=templates.indexOf(t),f=featured.findIndex(([slug])=>slug===t.slug),c=f>=0?f:i>=0?i%6:2
+ const glyph=f>=0?featured[f][1]:i>=0?glyphs[i]:'book-open-text'
+ return `<a class="tile ${colors[c]}" href="${doc(t.link)}"><div class="tileHead"><span class="badge">${icon(glyph,22)}</span><h3>${t.name}</h3>${icon('arrow-up-right',18)}</div><div class="tags">${(t.desc||'').split(' · ').filter(Boolean).map(s=>`<span>${s}</span>`).join('')}</div></a>`
  }).join('')
 }
 function caseList(count){
@@ -142,12 +142,17 @@ function match(row,q){
 function filterTemplates(){
  const q=$('#filter').value.trim(),cat=$('.tabs [aria-pressed=true]').dataset.cat
  const items=templates.filter(t=>match(t,q)&&(q||cat==='all'||t.cat===cat))
+ const supplements=(catalog.supplements||[]).filter(s=>match(s,q)&&(q||cat==='all'||s.cat===cat))
  $('#matches').innerHTML=tiles(items)||'<p>没有匹配的模板，试试「支付」或「RAG」。</p>'
+ const section=$('#supplements')
+ section.hidden=!supplements.length
+ $('#supplementMatches').innerHTML=supplements.length?tiles(supplements):''
  $('#count').textContent=(q?'跨分类搜索 · ':'')+items.length+' 个模板'
 }
 function library(){
  return `<h1 class="title">架构模板</h1><label class="field">${icon('search')}<input type="search" id="filter" placeholder="跨分类搜索名称或关键词，如「支付 幂等」" aria-label="搜索架构模板"></label>
- <div class="tabs">${Object.entries(categories).map(([k,t])=>`<button data-cat="${k}" aria-pressed="${k==='all'}">${t}</button>`).join('')}<span id="count" role="status" aria-live="polite" aria-atomic="true"></span></div><div class="grid" id="matches"></div>`
+ <div class="tabs">${Object.entries(categories).map(([k,t])=>`<button data-cat="${k}" aria-pressed="${k==='all'}">${t}</button>`).join('')}<span id="count" role="status" aria-live="polite" aria-atomic="true"></span></div><div class="grid" id="matches"></div>
+ <section class="supplements" id="supplements" aria-labelledby="supplementsTitle" hidden><h2 id="supplementsTitle">补充材料</h2><div class="grid" id="supplementMatches"></div></section>`
 }
 function learn(group){
  return `<h1 class="title">学习路线</h1><div class="lessons">${groups.map((g,i)=>`<details ${i===group?'open':''}><summary><span class="num">0${i+1}</span>${subjects[i]}<small>${g.length} 章</small>${icon('chevron-down')}</summary>${g.map(l=>openDoc(l.link,l.text)).join('')}</details>`).join('')}${topicGroup(group===groups.length)}</div>${commentsMarkup(true)}`
