@@ -141,12 +141,13 @@ function match(row,q){
 }
 function filterTemplates(){
  const q=$('#filter').value.trim(),cat=$('.tabs [aria-pressed=true]').dataset.cat
- const items=templates.filter(t=>match(t,q)&&(q||cat==='all'||t.cat===cat))
+ const items=templates.filter(t=>match(t,q)&&(cat==='all'||t.cat===cat))
  $('#matches').innerHTML=tiles(items)||'<p>没有匹配的模板，试试「支付」或「RAG」。</p>'
- $('#count').textContent=(q?'跨分类搜索 · ':'')+items.length+' 个模板'
+ const scope=cat==='all'?(q?'跨分类搜索 · ':''):(q?categories[cat]+' · 搜索 · ':categories[cat]+' · ')
+ $('#count').textContent=scope+items.length+' 个模板'
 }
 function library(){
- return `<h1 class="title">架构模板</h1><label class="field">${icon('search')}<input type="search" id="filter" placeholder="跨分类搜索名称或关键词，如「支付 幂等」" aria-label="搜索架构模板"></label>
+ return `<h1 class="title">架构模板</h1><label class="field">${icon('search')}<input type="search" id="filter" placeholder="搜索名称或关键词，如「支付 幂等」，可在分类内筛选" aria-label="搜索架构模板"></label>
  <div class="tabs">${Object.entries(categories).map(([k,t])=>`<button data-cat="${k}" aria-pressed="${k==='all'}">${t}</button>`).join('')}<span id="count" role="status" aria-live="polite" aria-atomic="true"></span></div><div class="grid" id="matches"></div>`
 }
 function learn(group){
@@ -231,7 +232,7 @@ document.addEventListener('click',e=>{
  if(d.do==='pause'){paused=!paused;draw();syncPause(el)}
  if(d.stage!==undefined){stage=+d.stage;focus=current().focus;board();$('[data-stage="'+stage+'"]').focus({preventScroll:true})}
  if(d.node){focus=d.node;showNode();if(matchMedia('(max-width:780px)').matches)nodeSheet()}
- if(d.cat){$$('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',b===el));$('#filter').value='';filterTemplates()}
+ if(d.cat){$$('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',b===el));filterTemplates()}
  if(d.option!==undefined){
   const s=scenes[scene]; choice=+d.option
   $$('[data-option]').forEach(b=>b.setAttribute('aria-pressed',b===el))
