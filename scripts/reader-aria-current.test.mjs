@@ -245,3 +245,89 @@ test('viewport resize refreshes progress and active section without scrolling an
   assert.equal(bar.style.width,'80%')
   expectActive(1,'after leaving reader on scroll')
 })
+
+test('non-scrollable articles hide progress while keeping the final section current across resize transitions',async()=>{
+  const tops=[80,400,650]
+  const headings=[
+    {id:'sec-1',textContent:'一、概述',getBoundingClientRect:()=>({top:tops[0]})},
+    {id:'sec-2',textContent:'二、架构',getBoundingClientRect:()=>({top:tops[1]})},
+    {id:'sec-3',textContent:'三、演进',getBoundingClientRect:()=>({top:tops[2]})}
+  ]
+  const links=[]
+  const toc={children:links,append:el=>links.push(el)}
+  const bar={style:{width:'',display:''}}
+  const winTarget=new EventTarget()
+  const win={
+    addEventListener:(type,handler,options)=>{
+      const signal=options?.signal
+      if(signal?.aborted)return
+      const listener=event=>handler(event)
+      winTarget.addEventListener(type,listener)
+      signal?.addEventListener('abort',()=>winTarget.removeEventListener(type,listener),{once:true})
+    },
+    dispatchEvent:event=>winTarget.dispatchEvent(event),
+    scrollTo:()=>{}
+  }
+  const demo={link:'/templates/demo',name:'Demo',cat:'demo'}
+  const context=vm.createContext({
+    $:selector=>selector==='.toc'?toc:selector==='.readProgress'?bar:stub,
+    $$:selector=>selector==='.story h2'?headings:[],
+    icon:()=>'',dialog:stub,window:win,localStorage:stub,sessionStorage:stub,
+    URL,AbortController,scrollY:0,innerHeight:800,
+    contentDB:{'/templates/demo':{body:''}},
+    siteRoot:new URL('https://example.test/'),
+    lessons:[],groups:[],subjects:[],cases:[],scenes:[],glyphs:[],templates:[demo],
+    categories:{all:'all',demo:'demo'},catalog:{topics:[],supplements:[]},page:'',
+    frame:()=>{},doc:link=>link,original:link=>'https://example.test'+link,sceneUrl:()=>'',
+    document:{
+      title:'',body:{classList:stub},querySelector:()=>stub,querySelectorAll:()=>[],
+      createElement:tag=>tag==='a'?createLink():stub,
+      documentElement:{scrollHeight:800,dataset:{}},head:stub,getElementById:()=>null,
+      addEventListener:()=>{}
+    },
+    location:{hash:''},history:{replaceState:()=>{}}
+  })
+  vm.runInContext(source,context)
+  assert.equal(context.openReader('templates','demo',''),true)
+  await new Promise(resolve=>setImmediate(resolve))
+
+  const expectActive=(expectedIndex,label)=>{
+    const hereIndices=links.flatMap((l,i)=>l.classList.contains('here')?[i]:[])
+    const currentIndices=links.flatMap((l,i)=>l.getAttribute('aria-current')==='location'?[i]:[])
+    assert.deepEqual(hereIndices,[expectedIndex],`${label}: .here`)
+    assert.deepEqual(currentIndices,[expectedIndex],`${label}: aria-current="location"`)
+  }
+
+  // 800px document in an 800px viewport: no scroll range, progress hidden, end marker current.
+  assert.equal(bar.style.display,'none')
+  expectActive(2,'non-scrollable initial')
+
+  // Explicitly non-scrollable per issue fixture with zero offset.
+  context.document.documentElement.scrollHeight=800
+  context.innerHeight=800
+  context.scrollY=0
+  win.dispatchEvent(new Event('resize'))
+  assert.equal(bar.style.display,'none')
+  expectActive(2,'non-scrollable 800/800')
+
+  // Shrinking viewport makes document scrollable: progress returns at 0%, first section current.
+  context.innerHeight=500
+  win.dispatchEvent(new Event('resize'))
+  assert.equal(bar.style.display,'')
+  assert.equal(bar.style.width,'0%')
+  expectActive(0,'became scrollable')
+
+  // Ordinary scrolling still updates progress and exactly one current section.
+  context.scrollY=300
+  win.dispatchEvent(new Event('scroll'))
+  assert.equal(bar.style.display,'')
+  assert.equal(bar.style.width,'100%')
+  expectActive(2,'scrolled to end')
+
+  // Enlarging back to fit hides progress and keeps exactly one current section at end.
+  context.scrollY=0
+  context.innerHeight=800
+  win.dispatchEvent(new Event('resize'))
+  assert.equal(bar.style.display,'none')
+  expectActive(2,'back to non-scrollable')
+})
