@@ -229,7 +229,7 @@ document.addEventListener('click',e=>{
   if(open)$('nav a').focus()
  }
  if(d.do==='pause'){paused=!paused;draw();syncPause(el)}
- if(d.stage!==undefined){stage=+d.stage;focus=current().focus;board();$('[data-stage="'+stage+'"]').focus({preventScroll:true})}
+ if(d.stage!==undefined){stage=+d.stage;focus=current().keys.includes(focus)?focus:current().focus;board();$('[data-stage="'+stage+'"]').focus({preventScroll:true})}
  if(d.node){focus=d.node;showNode();if(matchMedia('(max-width:780px)').matches)nodeSheet()}
  if(d.cat){$$('[data-cat]').forEach(b=>b.setAttribute('aria-pressed',b===el));$('#filter').value='';filterTemplates()}
  if(d.option!==undefined){
